@@ -1,3 +1,37 @@
+## 2026-11-30 — Homepage & English CV impact refresh
+
+### Question
+Highlight `LongCat-DeepResearch` production deployment on `longcat.ai` and `ASFT` large-scale adoption, while fixing broken/withdrawn links, publication ordering, missing recent work, experience dates, and mobile layout.
+
+### Analysis / Root Cause
+1. `LongCat-DeepResearch` had no `longcat.ai` deployment badge/link and was missing from the `Projects` section (`cv.tex` already listed it).
+2. `ASFT` (`ICLR 2026`) did not highlight its real-world scale adoption in Writer's 744B MoE agent model (`Palmyra x6`, `arXiv:2608.16620`) and native integration into `LLaMA-Factory` (`commit #10174`) / `verl`, and omitted 4th author `Ren Ma`.
+3. Live link audit caught `https://arxiv.org/pdf/2606.11678` (HTTP 404; withdrawn preprint), `https://www.csis.u-tokyo.ac.jp/en/` (HTTP 404), and a non-standard Google Scholar handle `user=zhuchichi56`.
+4. First-author publications placed `ACL 2026 Main` (`InstructDiff`) and `EMNLP 2026 Findings` (`AlignDiff`) below 2022–2025 entries; MSRA co-authored `LLM-as-a-Coach` (`arXiv:2607.18110`) was omitted; experience periods used vague `Current` / `Started Nov. 2025` labels.
+5. Bio columns summed to `103%` (`63% + 40%`), narrow mobile viewports lacked responsive stacking, and 5 of 9 illustrated papers lacked one-line summaries.
+
+### Solution
+- Updated `index.html`, `assets/style.css` (versioned as `?v=20261130-impact-refresh` while keeping inline fallback widths), and synchronized `cv.tex` / `cv.pdf`.
+- Highlighted `Deployed on longcat.ai` in Bio, News, Publications (with report scores `55.25 / 51.35 / 79.83`), and added `LongCat-DeepResearch` first under `Projects`.
+- Highlighted `ASFT` adoption in `Palmyra x6 (744B MoE)` and `LLaMA-Factory` / `verl`, and restored `Ren Ma` in the author list.
+- Reordered first-author papers chronologically by impact, added one-line summaries to all 9 illustrated papers, added `LLM-as-a-Coach` (`arXiv:2607.18110`), removed withdrawn `UPBench` (`2606.11678`), fixed `UTokyo CSIS` URL, switched the invalid Scholar link to verified Semantic Scholar (`2288349921`), and updated confirmed Meituan (`Jun. 2026 – Present`) and MSRA (`Oct. 2025 – Jun. 2026`) dates.
+- Added section anchor navigation, corrected Bio widths (`63% / 37%`), and added `@media (max-width: 640px)` responsive stacking.
+
+### Files Changed
+- `index.html`
+- `assets/style.css`
+- `cv.tex`
+- `cv.pdf`
+- `docs/dev.md`
+
+### Verification
+- `HTMLParser`: 0 unclosed tags, 0 mismatches, 15/15 images and 2/2 local links present, `git diff --check` clean.
+- Live Chrome DOM check via `chrome-bg` (desktop `1080px` & mobile `390px` iframe): `15/15` images loaded (`naturalWidth > 0`), `0` horizontal overflow on desktop and mobile, all `9` publication detail columns aligned at `x=395px`, all `5` education/experience columns aligned at `x=358px`, mobile Bio and Publication rows stacked cleanly (`display: block`, width `390px`).
+- `tectonic cv.tex`: 0 warnings, 2 A4 pages rendered via `pdftoppm` and visually inspected.
+- External URL audit: 42/47 HTTP `<400` in Python `urllib` (0 HTTP 404s; all newly added/fixed URLs returned HTTP 200/202; remaining 5 are known anti-bot/TLS-strict existing institutional URLs).
+
+---
+
 ## 2026-10-09 — Refresh Chinese CV
 
 ### Question
