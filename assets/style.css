@@ -16,7 +16,8 @@ td,
 th,
 tr,
 p,
-a {
+a,
+li {
   font-family: 'Lato', Verdana, Helvetica, sans-serif;
   font-size: 14px;
 }
@@ -24,7 +25,8 @@ a {
 body {
   margin: 0;
   background: #fff;
-  color: #000;
+  color: #111;
+  line-height: 1.5;
 }
 
 strong {
@@ -36,6 +38,7 @@ strong {
 heading {
   font-family: 'Lato', Verdana, Helvetica, sans-serif;
   font-size: 22px;
+  color: #000;
 }
 
 papertitle {
@@ -47,6 +50,7 @@ papertitle {
 name {
   font-family: 'Lato', Verdana, Helvetica, sans-serif;
   font-size: 32px;
+  color: #000;
 }
 
 h3 {
@@ -64,6 +68,29 @@ span.highlight {
   background-color: #ffffd0;
 }
 
+.profile-photo {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.section-nav {
+  text-align: center;
+  margin: 4px 0 0;
+  padding: 8px 16px;
+  border-top: 1px solid #eee;
+  border-bottom: 1px solid #eee;
+  font-size: 13px;
+  color: #888;
+}
+
+.section-nav a {
+  font-size: 13px;
+  margin: 0 6px;
+}
+
 .research-directions {
   margin: 0 0 14px;
   padding-left: 20px;
@@ -72,6 +99,38 @@ span.highlight {
 .research-directions li {
   margin-bottom: 6px;
   line-height: 1.5;
+}
+
+.news-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-list li {
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+
+.news-list li:last-child {
+  margin-bottom: 0;
+}
+
+.impact-note {
+  color: rgb(183, 0, 0);
+  font-weight: 700;
+}
+
+.impact-note a {
+  color: rgb(183, 0, 0);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.impact-note a:focus,
+.impact-note a:hover {
+  color: #f09228;
 }
 
 .experience-table {
@@ -119,9 +178,89 @@ span.highlight {
   width: 100%;
   max-width: 200px;
   height: auto;
+  border-radius: 4px;
+  border: 1px solid #ececec;
+  background: #fff;
 }
 
 .publication-details {
   width: 70%;
   vertical-align: middle;
+}
+
+.publication-details p {
+  margin: 8px 0 0;
+  line-height: 1.5;
+  color: #222;
+}
+
+.project-entry {
+  padding: 8px 20px 14px;
+  line-height: 1.55;
+}
+
+.honors-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .bio-table,
+  .bio-table tbody,
+  .bio-table tr,
+  .publication-table,
+  .publication-table tbody,
+  .publication-table tr,
+  .experience-table,
+  .experience-table tbody,
+  .experience-table tr {
+    display: block;
+    width: 100% !important;
+  }
+
+  .bio-text-cell,
+  .bio-photo-cell,
+  .publication-figure,
+  .publication-details,
+  .experience-logo,
+  .experience-details {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .bio-photo-cell {
+    text-align: center;
+    padding-top: 0 !important;
+  }
+
+  .bio-photo-cell img {
+    max-width: 220px !important;
+    margin: 0 auto;
+  }
+
+  .publication-figure {
+    padding-bottom: 6px !important;
+  }
+
+  .publication-figure img {
+    max-width: 260px !important;
+  }
+
+  .publication-details {
+    padding-top: 4px !important;
+  }
+
+  .experience-logo {
+    text-align: left !important;
+    padding-bottom: 6px !important;
+  }
+
+  .experience-details {
+    padding-top: 4px !important;
+  }
 }
