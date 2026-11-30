@@ -1,3 +1,19 @@
+## 2026-11-30 — Remove UC Berkeley entry from homepage and English CV
+
+### Question
+Remove the UC Berkeley summer research intern entry from the Peking University education block on both the homepage and English CV.
+
+### Solution
+Removed the UC Berkeley line from `index.html` and `cv.tex`, recompiled `cv.pdf` cleanly with Tectonic (0 warnings, 2 pages), and merged via PR #11.
+
+### Files Changed
+- `index.html`
+- `cv.tex`
+- `cv.pdf`
+- `docs/dev.md`
+
+---
+
 ## 2026-11-30 — Homepage & English CV impact refresh
 
 ### Question
