@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Introduction to RUA (Part I): Training a 4B Vision-Language Robot-Use Agent with RL | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="description" content="A primary-artifact research note on training a 4B vision-language Robot-Use Agent (Qwen3.5-4B) with reinforcement learning across 12,000 official LIBERO and LIBERO-Pro episodes, covering Mastery-Anchored Dynamic Filtering, systems bottlenecks, and three empirical failure modes.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}], throwOnError: false});"></script>
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f766e'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%23ffffff'%3ER%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=20261215-v4">
+</head>
+<body>
+
+  <header class="site-topbar">
+    <div class="site-topbar-inner">
+      <a class="back-link" href="../../index.html">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M10.5 3.5L6 8L10.5 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>He Zhu</span>
+      </a>
+      <span class="series-crumb">Research Notes &middot; RUA Series</span>
+    </div>
+  </header>
+
+  <div class="page-shell">
+    <!-- Sticky Left Table of Contents (Desktop) -->
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-heading">Contents</p>
+      <ul class="toc-list">
+        <li><a href="#intro" class="active">Overview</a></li>
+        <li><a href="#what-is-rua">1. What Is a Robot-Use Agent?</a></li>
+        <li><a href="#algorithm">2. Post-Training Algorithm</a></li>
+        <li><a href="#viscot" class="toc-sub">2.1 Visual-CoT Cold Start</a></li>
+        <li><a href="#seesaw" class="toc-sub">2.2 Mastery-Forgetting Seesaw</a></li>
+        <li><a href="#anchoring" class="toc-sub">2.3 Mastery-Anchored RL</a></li>
+        <li><a href="#systems">3. Systems Notes</a></li>
+        <li><a href="#audit">4. 12,000-Episode Audit</a></li>
+        <li><a href="#case-success" class="toc-sub">4.1 New-Goal Selection</a></li>
+        <li><a href="#case-attractor" class="toc-sub">4.2 Single-Subgoal Attractor</a></li>
+        <li><a href="#case-shortcut" class="toc-sub">4.3 Coordinate-Shortcut Illusion</a></li>
+        <li><a href="#scope">5. Scope &amp; Part II</a></li>
+        <li><a href="#references">References</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content Track -->
+    <main class="article-main">
+      <article>
+        <div class="article-header">
+          <div class="kicker-row">
+            <span class="pill pill-accent">Part I</span>
+            <span class="pill">Embodied RL</span>
+            <span class="pill">Qwen3.5-4B</span>
+            <span class="pill">12,000 Official Episodes</span>
+          </div>
+          <h1 class="article-title">Introduction to RUA (Part I): Training a 4B Vision-Language Robot-Use Agent with Reinforcement Learning</h1>
+          <p class="article-subtitle">What happens when a general-purpose 4B vision-language model controls a 7-DoF robotic arm purely through raw camera pixels, chain-of-thought reasoning, and JSON pose deltas, and what breaks when you audit it across 12,000 episodes.</p>
+
+          <div class="meta-strip">
+            <div class="meta-item">
+              <span class="meta-label">Author</span>
+              <span class="meta-value"><a href="../../index.html">He Zhu</a></span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Date</span>
+              <span class="meta-value">December 15, 2026</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Stage-1 Compute</span>
+              <span class="meta-value">~240 H20 GPU-hours</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Evaluation</span>
+              <span class="meta-value">2,000 Std + 10,000 Pro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Collapsible TOC -->
+        <details class="mobile-toc">
+          <summary>
+            <span>Table of Contents</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </summary>
+          <ul>
+            <li><a href="#intro">Overview</a></li>
+            <li><a href="#what-is-rua">1. What Is a Robot-Use Agent?</a></li>
+            <li><a href="#algorithm">2. Post-Training Algorithm</a></li>
+            <li><a href="#systems">3. Systems Notes</a></li>
+            <li><a href="#audit">4. 12,000-Episode Audit</a></li>
+            <li><a href="#scope">5. Scope &amp; Part II</a></li>
+            <li><a href="#references">References</a></li>
+          </ul>
+        </details>
+
+        <!-- Hero Real Rollout Video (Above the Fold) -->
+        <section class="wide-block" aria-label="Representative closed-loop rollout video">
+          <div class="hero-video-card">
+            <div class="video-wrapper">
+              <video controls autoplay muted loop playsinline preload="metadata" poster="assets/video0_poster.png">
+                <source src="assets/video0_libero_object_demo.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="figure-caption">
+              <strong>Video 0. Closed-loop 4B Robot-Use Agent rollout on LIBERO-Object.</strong> Given two 512&times;512 RGB frames (agent camera and wrist camera) plus 7-DoF arm proprioception, our RL-trained <code>Qwen3.5-4B</code> model reasons in text and emits one JSON pose delta per turn, solved here in 6 turns (113 physics steps) with zero external 3D perception tools or custom action heads.
+            </div>
+          </div>
+        </section>
+
+        <!-- OVERVIEW / LEDE -->
+        <section id="intro" class="prose-col">
+          <p>Specialized vision-language-action (VLA) models have made tabletop imitation learning look almost solved on standard benchmarks. On the four-suite LIBERO benchmark, <code>pi0.5</code> reaches <strong>96.9%</strong>. Yet the moment you change the goal inside the same scene (the <code>Task</code> perturbation in LIBERO-Pro), its success rate drops to <strong>0.75%</strong>. The policy memorized demonstration trajectories rather than grounding instructions in scene geometry.</p>
+
+          <p>Recent work on Robot-Use Agents (RUAs), led by MIT's <code>PEAR</code> [1], tests the opposite hypothesis: keep a general-purpose vision-language model intact, expose the robot's motion controller as a structured tool call, and train the model directly with online reinforcement learning in simulation. <code>PEAR-27B</code> achieves <strong>74.4%</strong> across all four standard LIBERO suites and <strong>57.4%</strong> on LIBERO-Pro new tasks while preserving general language and multimodal reasoning, at a compute cost of roughly 20,000 to 33,000 H100 GPU-hours.</p>
+
+          <p>I wanted to know what happens when you shrink that entire stack down to a <strong>4-billion-parameter model (<code>Qwen3.5-4B</code>)</strong> with zero 3D perception tools and a budget of roughly <strong>240 NVIDIA H20 GPU-hours</strong>. More importantly, I wanted to inspect what actually breaks during online RL and what survives a complete 12,000-episode stress test rather than stopping at training curves.</p>
+
+          <p>Three clear mechanisms surfaced from these runs, and each one leaves a sharp signature in the raw numbers and trajectories:</p>
+          <ol>
+            <li><strong>The Mastery-Forgetting Seesaw:</strong> Standard dynamic-filtered RL (DAPO <code>filter_groups</code> with zero KL) evicts every 8/8 all-pass group once tasks saturate. Beyond 45% mastered groups, unregularized gradients from harder tasks overwrite mastered skills by 23 to 58 percentage points. Retaining a small sample of mastered groups as positive likelihood anchors alongside a light reference KL (<code>low_var_kl = 0.005</code>) stabilizes divergence and lifts trained three-suite evaluation to <strong>92.87%</strong>.</li>
+            <li><strong>The Single-Subgoal Attractor:</strong> Training exclusively on single-subgoal suites yields <strong>0.00%</strong> parse failures and near-ceiling in-distribution control, yet collapses to <strong>0.00% (0/500)</strong> on unseen multi-subgoal <code>LIBERO-10</code> and <strong>0.00% (0/50)</strong> on the sole two-subgoal task in <code>LIBERO-Goal</code>. Single-step skills do not automatically compose into multi-subgoal transitions.</li>
+            <li><strong>The Coordinate-Shortcut Illusion:</strong> On <code>LIBERO-Pro</code>, the 4B policy generalizes cleanly to paraphrased instructions (<strong>88.33%</strong> GSO), altered object appearances (<strong>73.93%</strong> GSO), and novel goal selection on <code>Spatial Task</code> (<strong>68.2%</strong>, compared to <strong>0.75%</strong> for <code>pi0.5</code>). Yet swapping object positions (<code>Spatial Swap</code>) crashes success from <strong>92.8%</strong> to <strong>1.2%</strong>. Fluency in visual chain-of-thought is not proof of spatial grounding.</li>
+          </ol>
+        </section>
+
+        <!-- Summary Metric Ledger -->
+        <div class="wide-block">
+          <div class="ledger-grid">
+            <div class="ledger-card">
+              <div class="ledger-metric accent">92.87%</div>
+              <div class="ledger-label">Trained 3-Suite GSO</div>
+              <div class="ledger-sub">1,393 / 1,500 eps (Obj 99.6%, Spa 93.6%, Goal 85.4%)</div>
+            </div>
+            <div class="ledger-card">
+              <div class="ledger-metric">0.00%</div>
+              <div class="ledger-label">Standard Parse Fail</div>
+              <div class="ledger-sub">0 / 2,000 Standard LIBERO; 0.13% on 10,000 Pro</div>
+            </div>
+            <div class="ledger-card">
+              <div class="ledger-metric blue">68.2%</div>
+              <div class="ledger-label">Spatial Task (Pro)</div>
+              <div class="ledger-sub">7/10 tasks at 80% to 98% vs. pi0.5 at 0.75%</div>
+            </div>
+            <div class="ledger-card">
+              <div class="ledger-metric danger">1.2%</div>
+              <div class="ledger-label">Spatial Swap (Pro)</div>
+              <div class="ledger-sub">-91.6 pp drop; exposes coordinate-slot shortcut</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 1: WHAT IS RUA -->
+        <section id="what-is-rua" class="prose-col">
+          <h2>1. What Is a Robot-Use Agent (RUA)?</h2>
+
+          <p>In an end-to-end VLA, a vision-language backbone feeds a dedicated continuous action head (often a diffusion or flow-matching decoder) that predicts high-frequency 20 Hz motor chunks. That architecture excels at smooth local kinematics, but grafting a new action head onto a language model severs the policy from its native token-level reasoning loop and ties it closely to imitation demonstrations.</p>
+
+          <p>A Robot-Use Agent treats physical control the way a coding agent treats a shell. The model receives raw dual-camera RGB frames (a fixed third-person <code>agentview</code> and an egocentric <code>wrist</code> camera, both 512&times;512) together with a JSON readout of its current 7-DoF end-effector pose and gripper width. It thinks inside native <code>&lt;think&gt;...&lt;/think&gt;</code> tokens, then outputs a single 7-field JSON pose delta. A low-level operational-space / inverse-kinematics (IK/OSC) controller interpolates that target delta across 20 Hz physics substeps until the arm reaches the waypoint, stalls on contact, or hits the episode budget, and returns fresh camera frames for the next turn.</p>
+        </section>
+
+        <!-- Wide Breakout Figure 1: Distill / Physical Intelligence Visual Schematic -->
+        <div class="wide-block">
+          <figure class="editorial-figure">
+            <div class="schematic-shell" role="img" aria-label="Visual schematic contrasting an End-to-End VLA against a Tool-Mediated Native Robot-Use Agent with real dual-camera RGB inputs">
+              <!-- Row A: End-to-End VLA -->
+              <div class="schematic-track schematic-track-vla">
+                <div class="schematic-kicker">
+                  <span class="schematic-label">a &nbsp; End-to-End VLA (pi0.5, OpenVLA)</span>
+                  <span class="schematic-tag warn">Offline Behavioral Cloning</span>
+                </div>
+                <div class="vla-flow">
+                  <div class="vla-node">
+                    <div class="node-title">RGB + Instruction</div>
+                    <div class="node-sub">Single-step observation</div>
+                  </div>
+                  <div class="flow-arrow" aria-hidden="true">
+                    <svg width="20" height="14" viewBox="0 0 20 14" fill="none"><path d="M1 7H18M13 2L18 7L13 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="vla-node">
+                    <div class="node-title">VLM + Action Expert Head</div>
+                    <div class="node-sub">Diffusion / flow matching</div>
+                  </div>
+                  <div class="flow-arrow" aria-hidden="true">
+                    <svg width="20" height="14" viewBox="0 0 20 14" fill="none"><path d="M1 7H18M13 2L18 7L13 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="vla-node">
+                    <div class="node-title">20 Hz Motor Chunk</div>
+                    <div class="node-sub">Continuous low-level actions</div>
+                  </div>
+                  <div class="flow-arrow" aria-hidden="true">
+                    <svg width="20" height="14" viewBox="0 0 20 14" fill="none"><path d="M1 7H18M13 2L18 7L13 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="vla-node vla-node-outcome">
+                    <div class="node-title">Imitation Bound</div>
+                    <div class="node-sub">Std 96.9% &middot; Pro 0.75%</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row B: Tool-Mediated Native RUA Closed Loop -->
+              <div class="schematic-track">
+                <div class="schematic-kicker">
+                  <span class="schematic-label accent">b &nbsp; Tool-Mediated Robot-Use Agent (Native Qwen3.5-4B Closed Loop)</span>
+                  <span class="schematic-tag accent">Online Multi-Turn RL &middot; Zero 3D Tools</span>
+                </div>
+                <div class="rua-flow">
+                  <!-- Stage 1: Real Dual-Camera Observation -->
+                  <div class="rua-stage">
+                    <div class="stage-head">
+                      <span class="node-title">Dual-View Observation</span>
+                      <span class="stage-step">01</span>
+                    </div>
+                    <div class="cam-pair">
+                      <figure class="cam-thumb">
+                        <img src="assets/thumb_agentview.png" alt="Real third-person agentview camera frame from LIBERO">
+                        <figcaption>agentview (512px)</figcaption>
+                      </figure>
+                      <figure class="cam-thumb">
+                        <img src="assets/thumb_wrist.png" alt="Real egocentric wrist camera frame from LIBERO">
+                        <figcaption>wrist (512px)</figcaption>
+                      </figure>
+                    </div>
+                    <div class="mini-pill">pose: (x 45.2, y 0.0, z 26.1) &middot; w 7.7 cm</div>
+                  </div>
+
+                  <div class="flow-arrow accent" aria-hidden="true">
+                    <svg width="22" height="14" viewBox="0 0 22 14" fill="none"><path d="M1 7H20M15 2L20 7L15 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+
+                  <!-- Stage 2: Native Qwen3.5-4B Reasoning & JSON Action -->
+                  <div class="rua-stage rua-stage-policy">
+                    <div class="stage-head">
+                      <span class="node-title">Native VLM Policy (Qwen3.5-4B)</span>
+                      <span class="stage-step">02</span>
+                    </div>
+                    <div class="mini-pill mini-pill-think">
+                      <strong>&lt;think&gt;</strong> "Two black bowls: one near the stove, one beside the cookie box. Target the lower bowl and align above its rim..."
+                    </div>
+                    <div class="mini-pill mini-pill-json">
+                      {"arm": {"dx": 33.5, "dy": -3.7, "dz": -11.1, "r": 0, "p": 0, "y": 0}, "gripper": {"dw": 0.3}}
+                    </div>
+                  </div>
+
+                  <div class="flow-arrow accent" aria-hidden="true">
+                    <svg width="22" height="14" viewBox="0 0 22 14" fill="none"><path d="M1 7H20M15 2L20 7L15 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+
+                  <!-- Stage 3: 20 Hz IK / OSC Controller -->
+                  <div class="rua-stage">
+                    <div class="stage-head">
+                      <span class="node-title">20 Hz IK / OSC Env</span>
+                      <span class="stage-step">03</span>
+                    </div>
+                    <div class="ctrl-icon-row" aria-hidden="true">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 3V12L19 16M12 12L5 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                      </svg>
+                      <span class="node-sub" style="margin:0;">Deterministic servoing</span>
+                    </div>
+                    <ul class="ctrl-spec-list">
+                      <li>Interpolates 7-DoF delta in MuJoCo [8]</li>
+                      <li>Stops on waypoint reach or contact stall</li>
+                      <li>Terminal sparse reward <code>r &isin; {0, 1}</code></li>
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Closed-loop return rail -->
+                <div class="rua-return-rail">
+                  <div class="rail-line rail-line-left"></div>
+                  <span class="rail-badge">Closed-loop visual feedback &middot; median 6 turns on success</span>
+                  <div class="rail-line"></div>
+                </div>
+              </div>
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Figure 1. End-to-End VLA vs. Tool-Mediated Robot-Use Agent (RUA).</strong> Rather than appending a continuous action head trained via behavioral cloning, an RUA preserves the vision-language model's native token loop: it reads real dual-view RGB observations plus 7-DoF proprioception, reasons in <code>&lt;think&gt;</code> tokens, and delegates 20 Hz servoing to a deterministic IK/OSC motion controller.
+            </figcaption>
+          </figure>
+        </div>
+
+        <section class="prose-col">
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption><strong>Table 1.</strong> Structural trade-off between imitation-learned VLAs and RL-trained native RUAs on LIBERO.</caption>
+              <thead>
+                <tr>
+                  <th>Dimension</th>
+                  <th>End-to-End VLA (<code>pi0.5</code>)</th>
+                  <th>Tool-Mediated RUA (<code>PEAR-27B</code> / Ours 4B)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Action interface</strong></td>
+                  <td>Custom continuous action head (20 Hz vectors)</td>
+                  <td>Native text tokens: <code>&lt;think&gt;</code> + 7-field JSON pose delta</td>
+                </tr>
+                <tr>
+                  <td><strong>Primary training signal</strong></td>
+                  <td>Offline behavioral cloning on demonstrations</td>
+                  <td>Online multi-turn RL with sparse binary task reward</td>
+                </tr>
+                <tr>
+                  <td><strong>Standard LIBERO</strong></td>
+                  <td class="val-strong">96.9%</td>
+                  <td>74.4% (27B) / 92.87% trained GSO (4B)</td>
+                </tr>
+                <tr>
+                  <td><strong>LIBERO-Pro Task (new goal)</strong></td>
+                  <td class="val-danger">0.75%</td>
+                  <td class="val-accent">57.4% (27B all-4) / 68.2% Spatial Task (4B)</td>
+                </tr>
+                <tr>
+                  <td><strong>Dominant failure mode</strong></td>
+                  <td>Trajectory memorization under goal change</td>
+                  <td>RL forgetting, subgoal termination, layout shortcuts</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>In every turn, the environment serializes proprioception in centimeters and radians, and the model replies with a relative delta in the exact same schema. Notice how compact the interface is:</p>
+
+          <div class="code-card">
+            <div class="code-header">
+              <span>Observation &rarr; Action JSON Contract (LIBERO MotionController)</span>
+              <span>7-DoF End-Effector Delta</span>
+            </div>
+<pre>// Environment state returned with [agentview] and [wrist] frames
+{"arm": {"x": 45.2, "y": 0.0, "z": 26.1, "roll": -3.14, "pitch": 0.06, "yaw": 0.0}, "gripper": {"width": 7.7}}
+
+// Single-turn action emitted by Qwen3.5-4B after &lt;/think&gt;
+{"arm": {"x": 33.5, "y": -3.7, "z": -11.1, "roll": 0.0, "pitch": 0.0, "yaw": 0.0}, "gripper": {"width": 0.3}}</pre>
+          </div>
+        </section>
+
+        <!-- SECTION 2: ALGORITHM -->
+        <section id="algorithm" class="prose-col">
+          <h2>2. Post-Training Algorithm: Visual-CoT Cold Start and Mastery-Anchored RL</h2>
+
+          <h3 id="viscot">2.1 Why a 4B Model Needs Grounded Visual-CoT Cold Start</h3>
+          <p>A 27B reasoning model can stumble onto sparse binary rewards in LIBERO through sheer exploration, given 20,000+ GPU-hours. A 4B base model starts near zero reward on articulated manipulation (opening drawers, turning stove knobs, discriminating two identical black bowls). If you warm-start a 4B model with rigid template reasoning over a single primitive (250 pick-and-place episodes), exploration starts slowly: our baseline run opened at 19.7% batch success and solved at least one trial on only 23 of 30 GSO tasks across nearly 200 RL steps.</p>
+
+          <p>To lift initial exploration without leaking evaluation episodes, we synthesized 417 multi-primitive Visual-CoT cold-start trajectories (2,567 turns) exclusively on isolated training initializations across the three GSO suites (<code>LIBERO-Object</code>, <code>LIBERO-Spatial</code>, <code>LIBERO-Goal</code>). Each turn pairs the actual dual-view camera frames with concise spatial reasoning that names landmarks, identifies distractors, and explains the next pose delta. That warm start lifts Step-1 RL batch <code>avg@8</code> to <strong>46.75%</strong> and <code>pass@8</code> near <strong>95%</strong>, giving online RL dense positive trajectories on 29 of 30 training tasks from the first step.</p>
+
+          <h3 id="seesaw">2.2 Finding 1: The Mastery-Forgetting Seesaw in Dynamic-Filtered RL</h3>
+          <p>Standard multi-turn agentic RL stacks combine Group Relative Policy Optimization (GRPO) [2] with DAPO dynamic group filtering (<code>filter_groups</code>) [3]. For each sampled task prompt \(x\), the rollout engine generates a group of \(G = 8\) closed-loop trajectories \(\{\tau_1, \dots, \tau_G\}\) with binary terminal rewards \(r_i \in \{0, 1\}\) and group-normalized advantage:</p>
+
+          <div class="math-block">
+            $$\hat{A}_i = \frac{r_i - \mu_r}{\sigma_r + \varepsilon}, \qquad \mu_r = \frac{1}{G}\sum_{j=1}^{G} r_j, \qquad \sigma_r = \sqrt{\frac{1}{G}\sum_{j=1}^{G}(r_j - \mu_r)^2}.$$
+          </div>
+
+          <p>When every rollout in a group fails (\(\sum_i r_i = 0\)) or succeeds (\(\sum_i r_i = G\), tracked as <code>passrate/one</code>), reward variance collapses (\(\sigma_r = 0\)) and every token gets zero advantage. DAPO <code>filter_groups</code> evicts these zero-variance groups from the training batch so GPU compute focuses strictly on mixed-outcome groups where \(0 &lt; \sum_i r_i &lt; G\).</p>
+
+          <p>In our unanchored baseline (Template SFT, DAPO <code>filter_groups</code>, <code>kl_coef = 0</code>), that design worked smoothly for the first 100 steps. Then it broke. At cumulative Step 110, batch <code>avg@8</code> peaked at <strong>53.33%</strong> as the fraction of all-pass groups (<code>passrate/one</code>) reached <strong>45.0%</strong>. Immediately past that inflection point, performance fell steadily back to <strong>36% to 43%</strong> while rollout-to-actor KL diverged from <code>0.02</code> to <code>0.45+</code> (peaking at <code>0.52</code>).</p>
+
+          <p>Inspecting per-task learning curves exposed the mechanism. Every time a task crossed roughly 90% to 100% success, almost all of its rollout groups became 8/8 all-pass and were evicted from the batch. The policy lost all gradient anchors on that skill while high-variance gradients from unsolved tasks kept updating shared weights. Previously mastered tasks collapsed by 23 to 58 percentage points: <code>object/task_8</code> dropped from <strong>99.3% to 53.2%</strong> (-46.1 pp), <code>object/task_9</code> dropped from <strong>87.4% to 29.0%</strong> (-58.4 pp), and <code>goal/task_9</code> dropped from <strong>82.6% to 59.3%</strong> (-23.3 pp). Once a forgotten task fell back into the 30% to 60% mixed-outcome band, <code>filter_groups</code> pulled it back into the batch, repairing it only by overwriting the next saturated task.</p>
+
+          <p>The policy forgot what it mastered.</p>
+
+          <p>We call this phenomenon the <strong>Mastery-Forgetting Seesaw</strong>: in multi-task RL with dynamic group filtering, 8/8 all-pass groups carry zero within-group reward contrast, yet they still serve as the distribution guardrails holding mastered skills in place.</p>
+
+          <h3 id="anchoring">2.3 Mastery-Anchored Dynamic Filtering and Low-Variance KL</h3>
+          <p>The fix takes roughly twenty lines inside the replay buffer and advantage computation, closely related in spirit to our earlier work on anchored fine-tuning (ASFT) [4]. Rather than discarding 100% of all-pass groups, we retain each mastered group (\(r_1 = \dots = r_G = 1\)) with probability \(p_{\text{anchor}} = 0.15\), capped at \(M_{\max} = 8\) groups per batch of \(B = 64\) groups (at most 12.5% of batch capacity). Because their group-relative advantage is identically zero, we assign each assistant token \(t\) (where mask \(m_{i,t} = 1\)) in a retained mastered group a small constant positive advantage \(\alpha_{\text{anchor}} = +0.15\):</p>
+
+          <div class="math-block">
+            $$\hat{A}_{i,t}^{\text{anchored}} = \begin{cases} +\alpha_{\text{anchor}} \cdot m_{i,t}, & \text{if } \forall j \in \{1,\dots,G\},\; r_j = 1 \text{ (retained anchor group)}, \\ \hat{A}_i \cdot m_{i,t}, & \text{if } 0 &lt; \sum_{j=1}^{G} r_j &lt; G \text{ (mixed-outcome group)}. \end{cases}$$
+          </div>
+
+          <p>This turns a tiny fraction of on-policy mastered rollouts into lightweight positive-likelihood anchors without distorting credit assignment on active tasks. We pair it with a light KL penalty (\(\beta = 0.005\)) to the frozen Visual-CoT SFT reference policy \(\pi_{\text{ref}}\) using Schulman's non-negative low-variance \(k_3\) estimator (<code>low_var_kl</code>):</p>
+
+          <div class="math-block">
+            $$\mathcal{L}_{\text{RL}}(\theta) = -\mathbb{E}_{(x,\tau)}\left[\frac{1}{\sum_t m_t}\sum_{t} m_t \min\Big(\rho_t(\theta)\hat{A}_t^{\text{anchored}},\;\text{clip}\big(\rho_t(\theta),\, 1-\epsilon_{\text{low}},\, 1+\epsilon_{\text{high}}\big)\hat{A}_t^{\text{anchored}}\Big)\right] + \beta\,\mathbb{E}\left[D_{\text{KL}}^{k_3}(\pi_\theta \| \pi_{\text{ref}})\right]$$
+            $$D_{\text{KL}}^{k_3}(\pi_\theta \| \pi_{\text{ref}}) = \frac{\pi_{\text{ref}}(y_t \mid s_t)}{\pi_\theta(y_t \mid s_t)} - \log\frac{\pi_{\text{ref}}(y_t \mid s_t)}{\pi_\theta(y_t \mid s_t)} - 1 \;\ge\; 0, \qquad \rho_t(\theta) = \frac{\pi_\theta(y_t \mid s_t)}{\pi_{\text{old}}(y_t \mid s_t)}.$$
+          </div>
+
+          <!-- Publication-style Algorithm 1 Box -->
+          <div class="algo-box">
+            <div class="algo-header">Algorithm 1: Mastery-Anchored Dynamic Filtering with Low-Variance KL</div>
+            <div class="algo-io">
+              <strong>Input:</strong> Reference policy \(\pi_{\text{ref}}\) (Visual-CoT SFT), initial actor \(\pi_\theta \leftarrow \pi_{\text{ref}}\), batch size \(B=64\), group size \(G=8\), anchor probability \(p_{\text{anchor}}=0.15\), anchor cap \(M_{\max}=8\), anchor advantage \(\alpha_{\text{anchor}}=0.15\), KL weight \(\beta=0.005\).
+            </div>
+            <ol class="algo-lines">
+              <li><span class="algo-kw">for</span> step \(k = 1, \dots, K\) <span class="algo-kw">do</span></li>
+              <li class="algo-indent-1">Initialize training batch \(\mathcal{B} \leftarrow \emptyset\) and anchor counter \(c_{\text{anchor}} \leftarrow 0\)</li>
+              <li class="algo-indent-1"><span class="algo-kw">while</span> \(|\mathcal{B}| &lt; B\) <span class="algo-kw">do</span></li>
+              <li class="algo-indent-2">Sample task prompt \(x\) and roll out \(G\) closed-loop episodes \(\{\tau_i, r_i\}_{i=1}^G \sim \pi_{\theta_{\text{old}}}(\cdot \mid x)\)</li>
+              <li class="algo-indent-2"><span class="algo-kw">if</span> \(\sum_{i=1}^G r_i = 0\) <span class="algo-kw">then</span> <span class="algo-cm">// all-fail group: zero learning signal</span></li>
+              <li class="algo-indent-3">Evict group and refill prompt slot</li>
+              <li class="algo-indent-2"><span class="algo-kw">else if</span> \(\sum_{i=1}^G r_i = G\) <span class="algo-kw">then</span> <span class="algo-cm">// all-pass mastered group</span></li>
+              <li class="algo-indent-3"><span class="algo-kw">if</span> \(c_{\text{anchor}} &lt; M_{\max}\) <span class="algo-kw">and</span> \(\text{Uniform}(0,1) &lt; p_{\text{anchor}}\) <span class="algo-kw">then</span></li>
+              <li class="algo-indent-4">Retain group in \(\mathcal{B}\), tag as anchored, \(c_{\text{anchor}} \leftarrow c_{\text{anchor}} + 1\)</li>
+              <li class="algo-indent-3"><span class="algo-kw">else</span> Evict group <span class="algo-cm">// preserve batch budget for active tasks</span></li>
+              <li class="algo-indent-2"><span class="algo-kw">else</span> <span class="algo-cm">// mixed-outcome group (0 &lt; sum &lt; G)</span></li>
+              <li class="algo-indent-3">Add group to \(\mathcal{B}\) with standard GRPO advantages \(\hat{A}_i = (r_i - \mu_r) / (\sigma_r + \varepsilon)\)</li>
+              <li class="algo-indent-1"><span class="algo-kw">for each</span> anchored group in \(\mathcal{B}\) <span class="algo-kw">do</span></li>
+              <li class="algo-indent-2">Overwrite zero advantages with positive token anchor \(\hat{A}_{i,t} \leftarrow +\alpha_{\text{anchor}} \cdot m_{i,t}\)</li>
+              <li class="algo-indent-1">Compute clipped surrogate loss + \(\beta \cdot D_{\text{KL}}^{k_3}(\pi_\theta \| \pi_{\text{ref}})\) on assistant tokens \(m_{i,t}=1\)</li>
+              <li class="algo-indent-1">Update \(\theta\), sync weights to rollout replicas, protect top-3 checkpoints by <code>avg@8</code></li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Wide Breakout Figure 2: Training Dynamics (Borderless Editorial) -->
+        <div class="wide-block">
+          <figure class="editorial-figure">
+            <img src="assets/train_dynamics.png?v=20261215-v3" alt="Three-panel training dynamics plot comparing unanchored DAPO baseline against Visual-CoT plus Mastery Anchoring across avg@8, Actor Loss, and KL Divergence.">
+            <figcaption class="figure-caption">
+              <strong>Figure 2. Stage-1 RL training dynamics on <code>Qwen3.5-4B</code> (16&times; NVIDIA H20 GPUs, batch=64, G=8).</strong> Shaded traces show raw steps and solid curves show 7-step moving averages. <em>(a)</em> Unanchored DAPO peaks at Step 110 (53.3% <code>avg@8</code>, 45.0% all-pass groups) and regresses to 36% to 43% as mastered tasks drop 23 to 58 pp; Visual-CoT + Mastery Anchoring climbs smoothly past 90% batch success (92.87% official GSO evaluation at Step 130). <em>(b)</em> Policy objective remains steady without late-stage spikes. <em>(c)</em> Per-step rollout/PPO KL stays at or below 0.003 (reference KL bounded at 0.085 at Step 132), whereas unanchored KL diverges past 0.45.
+            </figcaption>
+          </figure>
+        </div>
+
+        <section class="prose-col">
+          <div class="callout callout-subtle">
+            <p class="callout-title">Measurement caveat on asynchronous batch spikes</p>
+            <p>With asynchronous rollout prefetching enabled, short 6-turn easy tasks finish faster and cluster into certain training batches, producing occasional raw batch spikes up to 95.5% in Figure 2A while slower unsolved tasks spill into subsequent batches. We never report peak batch spikes as model quality. Every capability claim in Section 4 comes from unbiased, independent 2,000-episode and 10,000-episode official evaluations.</p>
+          </div>
+        </section>
+
+        <!-- SECTION 3: SYSTEMS NOTES -->
+        <section id="systems" class="prose-col">
+          <h2>3. Systems Notes: Making 16-GPU Multi-Turn RL Fast and Bit-Exact</h2>
+
+          <p>Before any RL algorithm signal is trustworthy in embodied multi-turn training, simulation parity and systems throughput have to be rock solid. Early in this project, a single 16-GPU RL step took <strong>156.7 minutes</strong> and silent serialization bugs degraded parse accuracy to <strong>55.4%</strong>. Five targeted engineering fixes brought step time down to <strong>~7.8 minutes</strong> (roughly a 20&times; wall-clock speedup) while preserving bit-exact physics and zero format errors.</p>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption><strong>Table 2.</strong> Systems bottlenecks resolved during 16&times; NVIDIA H20 multi-turn RL (<code>verl</code> [9] + <code>vLLM</code> + MuJoCo/LIBERO [8]).</caption>
+              <thead>
+                <tr>
+                  <th>Bottleneck</th>
+                  <th>Observed Failure</th>
+                  <th>Fix &amp; Verified Outcome</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Stateless episode replay</strong></td>
+                  <td>Re-simulating from turn 0 on every turn cost <code>39.4 s/turn</code></td>
+                  <td><code>StatefulEnv</code> keeps <code>OffScreenRenderEnv</code> live per episode: <strong>0.62 s/turn (63.5&times; faster)</strong>, zero pixel diff vs. stateless replay.</td>
+                </tr>
+                <tr>
+                  <td><strong>vLLM 0.32 &times; verl CUDA IPC</strong></td>
+                  <td>Reusing a 512 MB shared IPC buffer overwrote deferred layer 18/25 weights; parse failures hit <strong>55.4%</strong></td>
+                  <td>Deep-copied deferred bucket tensors with <code>.clone()</code> during weight sync: <strong>0/723 weight mismatches</strong>, parse fail dropped to <strong>0.00%</strong>, train-rollout KL <code>3.26&times;10<sup>-5</sup></code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Camera orientation mismatch</strong></td>
+                  <td>Offline SFT generator applied <code>flipud</code> while online LIBERO uses 180&deg; rotation <code>[::-1, ::-1]</code> (pixel MAE 47.6); Step-1 RL fell to <strong>1.0%</strong></td>
+                  <td>Unified offline and online renders to <code>[::-1, ::-1]</code> and regenerated Visual-CoT traces: pixel MAE <strong>1.0</strong>, Step-1 RL jumped to <strong>46.75%</strong>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Multi-image KV thrashing</strong></td>
+                  <td>High concurrency (56 sessions/replica) evicted Qwen3.5 DeltaNet/Mamba KV states on long episodes; cache hit dropped to <strong>47.6%</strong></td>
+                  <td>Added <code>PEAR_MM_UUID_CACHE</code> (native vLLM multimodal UUIDs) and capped concurrency at 16: cache hit restored to <strong>99.0%</strong>, generation throughput rose <strong>12&times;</strong> (<code>0.5k &rarr; 6.0k tok/s</code>).</td>
+                </tr>
+                <tr>
+                  <td><strong>Co-located ref memory spike</strong></td>
+                  <td>Adding the frozen reference model for <code>low_var_kl</code> pushed VRAM to 142.8/143.8 GB and crashed NCCL weight sync at Step 14</td>
+                  <td>Set activation budget <code>64 &rarr; 46 GB</code> plus post-step <code>empty_cache()</code>: peak VRAM held steady at <strong>118.8 GB</strong> with zero errors through Step 132.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SECTION 4: 12,000-EPISODE EMPIRICAL AUDIT -->
+        <section id="audit" class="prose-col">
+          <h2>4. Empirical Audit: 12,000 Official Episodes</h2>
+
+          <p>We exported the Stage-1 Step 130 checkpoint (trained for ~240 NVIDIA H20 GPU-hours on the three single-subgoal GSO suites) and ran the exact official PEAR evaluation protocol (<code>N = 1</code>, <code>T = 1.0</code>, <code>top_p = 0.95</code>, zero 3D perception tools) across <strong>2,000 Standard LIBERO episodes</strong> (40 tasks &times; 50 trials) and <strong>10,000 LIBERO-Pro episodes</strong> (40 tasks &times; 50 trials &times; 5 perturbation classes).</p>
+        </section>
+
+        <!-- Wide Breakout Figure 3: Official 12,000-Episode Benchmark Audit (Borderless Editorial) -->
+        <div class="wide-block">
+          <figure class="editorial-figure">
+            <img src="assets/official_eval.png?v=20261215-v3" alt="Two-panel 12,000-episode official evaluation figure showing Standard LIBERO 4-Suite results and LIBERO-Pro perturbation stress test results.">
+            <figcaption class="figure-caption">
+              <strong>Figure 3. Official 12,000-episode evaluation of <code>Qwen3.5-4B</code> (Anchored RL, Step 130, zero 3D perception tools).</strong> <em>(a)</em> Across the three trained GSO suites, the 4B agent averages <strong>92.87%</strong> (Object 99.6%, Spatial 93.6%, Goal 85.4%), outperforming same-scale <code>Neso-4B</code> [5] (71.6% Spatial) by +22.0 pp; unseen multi-subgoal <code>LIBERO-10</code> stays at 0.0%, placing Stage-1 four-suite overall at 69.65% vs. 6.75&times; larger 27B models trained on Long [1, 6]. <em>(b)</em> On LIBERO-Pro, language paraphrase (88.3% GSO), appearance shift (73.9% GSO), and Spatial new-goal selection (<strong>68.2%</strong> vs. 0.75% for <code>pi0.5</code> [7]) hold up strongly, while <code>Spatial Swap</code> plunges to <strong>1.2%</strong>.
+            </figcaption>
+          </figure>
+        </div>
+
+        <!-- Wide Breakout Table 3 -->
+        <div class="wide-block">
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption><strong>Table 3.</strong> Standard LIBERO 4-Suite official evaluation (2,000 episodes, zero 3D perception tools).</caption>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num-col">Params</th>
+                  <th class="num-col">Object (500)</th>
+                  <th class="num-col">Spatial (500)</th>
+                  <th class="num-col">Goal (500)</th>
+                  <th class="num-col">GSO 3-Suite</th>
+                  <th class="num-col">LIBERO-10</th>
+                  <th class="num-col">4-Suite Avg</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-highlight">
+                  <td><strong>Ours: Qwen3.5-4B (Anchored, Step 130)</strong></td>
+                  <td class="num-col">4B</td>
+                  <td class="num-col val-accent">99.60%</td>
+                  <td class="num-col val-accent">93.60%</td>
+                  <td class="num-col val-strong">85.40%*</td>
+                  <td class="num-col val-accent">92.87%</td>
+                  <td class="num-col val-danger">0.00% (unseen)</td>
+                  <td class="num-col val-blue">69.65%</td>
+                </tr>
+                <tr>
+                  <td>Neso-4B [5]</td>
+                  <td class="num-col">4B</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">71.6%</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                </tr>
+                <tr>
+                  <td>MIT PEAR-27B [1] (20k to 33k H100-h)</td>
+                  <td class="num-col">27B</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">incl. in avg</td>
+                  <td class="num-col">74.4%</td>
+                </tr>
+                <tr>
+                  <td>Phycoder-27B [6]</td>
+                  <td class="num-col">27B</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">incl. in avg</td>
+                  <td class="num-col">81.4%</td>
+                </tr>
+                <tr>
+                  <td>pi0.5 VLA [7] (imitation baseline)</td>
+                  <td class="num-col">VLA</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">&ndash;</td>
+                  <td class="num-col">incl. in avg</td>
+                  <td class="num-col">96.9%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <section class="prose-col">
+          <p>On <code>LIBERO-Goal</code>, the 85.40% average hides a stark bimodal split: the 9 single-subgoal tasks average <strong>94.89%</strong> (with <code>task_1</code>, <code>task_4</code>, and <code>task_7</code> at 100%), while the lone two-subgoal task (<code>task_3</code>: open the top drawer and put the bowl inside) scores <strong>0/50</strong>. Parse failures across all 2,000 standard episodes are exactly <strong>0.00% (0/2,000)</strong>.</p>
+        </section>
+
+        <!-- Wide Breakout Table 4 -->
+        <div class="wide-block">
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption><strong>Table 4.</strong> Official LIBERO-Pro stress test (10,000 / 10,000 episodes, 0.13% parse failure). Reference 4-perturbation averages: PEAR-27B 62.1% (Task 57.4%), Phycoder-27B 72.3%, pi0.5 Task 0.75%.</caption>
+              <thead>
+                <tr>
+                  <th>Perturbation (2,000 eps each)</th>
+                  <th class="num-col">Spatial</th>
+                  <th class="num-col">Object</th>
+                  <th class="num-col">Goal</th>
+                  <th class="num-col">LIBERO-10</th>
+                  <th class="num-col">GSO 3-Suite</th>
+                  <th class="num-col">4-Suite Avg</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>none</code> (control)</td>
+                  <td class="num-col">92.8%</td>
+                  <td class="num-col val-accent">100.0%</td>
+                  <td class="num-col">84.8%</td>
+                  <td class="num-col">0.0%</td>
+                  <td class="num-col val-strong">92.53%</td>
+                  <td class="num-col">69.40%</td>
+                </tr>
+                <tr>
+                  <td><code>lan</code> (paraphrased instruction)</td>
+                  <td class="num-col">87.8%</td>
+                  <td class="num-col val-accent">100.0%</td>
+                  <td class="num-col">77.2%</td>
+                  <td class="num-col">0.0%</td>
+                  <td class="num-col val-accent">88.33%</td>
+                  <td class="num-col">66.25%</td>
+                </tr>
+                <tr>
+                  <td><code>object</code> (appearance change)</td>
+                  <td class="num-col">85.2%</td>
+                  <td class="num-col">86.0%</td>
+                  <td class="num-col">50.6%</td>
+                  <td class="num-col">0.0%</td>
+                  <td class="num-col val-strong">73.93%</td>
+                  <td class="num-col">55.45%</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><code>task</code> (new goal in same scene)</td>
+                  <td class="num-col val-blue">68.2%</td>
+                  <td class="num-col">5.0%</td>
+                  <td class="num-col">17.0%</td>
+                  <td class="num-col">0.0%</td>
+                  <td class="num-col">30.07%</td>
+                  <td class="num-col">22.55%</td>
+                </tr>
+                <tr class="row-danger">
+                  <td><code>swap</code> (object positions swapped)</td>
+                  <td class="num-col val-danger">1.2%</td>
+                  <td class="num-col">27.2%</td>
+                  <td class="num-col val-danger">1.6%</td>
+                  <td class="num-col">0.0%</td>
+                  <td class="num-col val-danger">10.00%</td>
+                  <td class="num-col val-danger">7.50%</td>
+                </tr>
+                <tr>
+                  <td><strong>4-Perturbation Avg (8,000 eps)</strong></td>
+                  <td class="num-col">60.6%</td>
+                  <td class="num-col">54.5%</td>
+                  <td class="num-col">36.6%</td>
+                  <td class="num-col">0.0%</td>
+                  <td class="num-col val-strong">50.58%</td>
+                  <td class="num-col val-strong">37.94%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <section class="prose-col">
+
+          <p>Aggregate numbers tell only half the story. Watching the rendered dual-view videos alongside the model's exact <code>&lt;think&gt;</code> tokens separates genuine grounded reasoning from brittle shortcuts.</p>
+
+          <h3 id="case-success">4.1 Where Grounding Works: New-Goal Selection on Spatial Task (68.2%)</h3>
+          <p>In <code>LIBERO-Pro Task</code>, the tabletop geometry matches the training scene, but the instruction asks for a different target object. On <code>Spatial Task</code>, our 4B agent reaches <strong>68.2% (341/500)</strong>, scoring 80% to 98% on 7 of 10 tasks compared to <strong>0.75%</strong> for <code>pi0.5</code>. Below is an unedited rollout and its verbatim Turn 1 and Turn 6 reasoning.</p>
+        </section>
+
+        <!-- CASE 1: SUCCESS VIDEO + SYNCHRONIZED TRACE -->
+        <div class="wide-block">
+          <div class="case-panel" data-case="case1">
+            <div class="case-header">
+              <div class="case-title-group">
+                <h4 class="case-title">Case 1 (Success): Semantic Target Selection Under Novel Goal</h4>
+                <span class="case-meta">libero_spatial/task_1/task &middot; trial 0 &middot; 6 turns / 113 steps &middot; score = 1.0</span>
+              </div>
+              <span class="pill pill-accent">SUCCESS</span>
+            </div>
+            <div class="case-grid">
+              <div class="case-video-pane">
+                <div class="video-wrapper">
+                  <video controls autoplay muted loop playsinline preload="metadata" poster="assets/video1_spatial_task_success_poster.png">
+                    <source src="assets/video1_spatial_task_success.mp4" type="video/mp4">
+                  </video>
+                </div>
+                <p class="case-video-note"><strong>Task:</strong> "pick the akita black bowl next to the cookie box and place it on the plate." The agent explicitly distinguishes the lower bowl beside the cookie box from the distractor bowl near the stove, grasps its rim cleanly, and places it onto the red-rimmed plate in 6 turns.</p>
+              </div>
+              <div class="case-trace-pane">
+                <div class="trace-tabs" role="tablist" aria-label="Case 1 turns">
+                  <button class="trace-tab-btn active" type="button" data-target="c1-t1">Turn 1 (Select &amp; Approach)</button>
+                  <button class="trace-tab-btn" type="button" data-target="c1-t6">Turn 6 (Final Placement)</button>
+                </div>
+
+                <div class="trace-view active" id="c1-t1">
+                  <div class="trace-block">
+                    <span class="trace-tag">[Obs] Turn 1</span>
+                    <pre class="trace-json">{"arm": {"x": 45.2, "y": 0.0, "z": 26.1, "roll": -3.14, "pitch": 0.06, "yaw": 0.0}, "gripper": {"width": 7.7}}</pre>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-think">[Thinking] Verbatim</span>
+                    <p class="trace-text">"I see two black bowls: one near the ramekin and stove, and one beside the cookie box and plate. The task targets the bowl next to the cookie box, so I ignore the upper-left distractor. From my current pose, I need to move forward and left to align above that lower bowl. I'll lower the arm and close the gripper to prepare for grasping the bowl's rim."</p>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-act">[Action] Turn 1</span>
+                    <pre class="trace-json">{"arm": {"x": 33.5, "y": -3.7, "z": -11.1, "roll": 0.0, "pitch": 0.0, "yaw": 0.0}, "gripper": {"width": 0.3}}</pre>
+                  </div>
+                </div>
+
+                <div class="trace-view" id="c1-t6">
+                  <div class="trace-block">
+                    <span class="trace-tag">[Obs] Turn 6</span>
+                    <pre class="trace-json">{"arm": {"x": 71.3, "y": 23.8, "z": 15.0, "roll": 3.14, "pitch": -0.03, "yaw": 0.0}, "gripper": {"width": 0.4}}</pre>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-think">[Thinking] Verbatim</span>
+                    <p class="trace-text">"I see the black-and-white patterned bowl held in my gripper, with the red-rimmed plate just below and to the left in the wrist view. The cookie box and wooden cabinet confirm I'm at the correct destination, not the distractor bowl near the stove. I'll lower the bowl gently onto the plate by descending in z, keeping the gripper width steady so the bowl sits flat without slipping."</p>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-act">[Action] Turn 6</span>
+                    <pre class="trace-json">{"arm": {"x": 0.0, "y": 0.1, "z": -12.0, "roll": 0.0, "pitch": 0.0, "yaw": 0.0}, "gripper": {"width": -0.4}}</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section id="case-attractor" class="prose-col">
+          <h3>4.2 Finding 2: The Single-Subgoal Attractor (LIBERO-10: 0/500)</h3>
+          <p>Every task in our Stage-1 training pool ended the instant a single object reached its target container or drawer state. Put that same 92.87% policy onto unseen two-subgoal tasks in <code>LIBERO-10</code> (500 episodes) or the sole composite task <code>Goal task_3</code> (50 episodes), and success drops straight to zero.</p>
+
+          <p>The failure mode is remarkably consistent. Across all 500 <code>LIBERO-10</code> episodes, JSON format compliance remains <strong>100% (0 parse errors)</strong> and <strong>500/500</strong> episodes initiate a clean grasp-and-transport sequence for the first object. Yet <strong>38.2% (191/500)</strong> subsequently stall in zero-delta micro-step loops (emitting tiny repeated deltas until hitting the 520-step ceiling). In Case 2 below, after attempting to drop the alphabet soup over the basket, the Turn 14 trace literally declares <em>"then release my grip to complete the task"</em>. The model never transitions to the tomato sauce sitting untouched in front of it; from Turn 15 through Turn 26, it repeats the same sentence and action verbatim until timeout.</p>
+
+          <p>Atomic single-subgoal skills do not compose on their own. Without explicit exposure to multi-stage state transitions (finish subgoal 1, open jaws, re-verify the tabletop, switch to subgoal 2), the RL policy settles into a terminal attractor right after its first placement attempt.</p>
+        </section>
+
+        <!-- CASE 2: SINGLE-SUBGOAL ATTRACTOR VIDEO + TRACE -->
+        <div class="wide-block">
+          <div class="case-panel" data-case="case2">
+            <div class="case-header">
+              <div class="case-title-group">
+                <h4 class="case-title">Case 2 (Failure Mode 1): Single-Subgoal Attractor on Unseen LIBERO-10</h4>
+                <span class="case-meta">libero_10/task_0 &middot; trial 48 &middot; 26 turns / 520 steps &middot; score = 0.0</span>
+              </div>
+              <span class="pill pill-danger">FAIL &middot; STALLED</span>
+            </div>
+            <div class="case-grid">
+              <div class="case-video-pane">
+                <div class="video-wrapper">
+                  <video controls autoplay muted loop playsinline preload="metadata" poster="assets/video2_libero10_subgoal_stall_poster.png">
+                    <source src="assets/video2_libero10_subgoal_stall.mp4" type="video/mp4">
+                  </video>
+                </div>
+                <p class="case-video-note"><strong>Task:</strong> "put both the alphabet soup and the tomato sauce in the basket." On this unseen tabletop, the arm misses the soup can, lowers over the basket, and then locks into a single-subgoal completion loop from Turn 14 through Turn 26 while both items remain on the table.</p>
+              </div>
+              <div class="case-trace-pane">
+                <div class="trace-tabs" role="tablist" aria-label="Case 2 turns">
+                  <button class="trace-tab-btn active" type="button" data-target="c2-t1">Turn 1 (Subgoal 1)</button>
+                  <button class="trace-tab-btn" type="button" data-target="c2-t14">Turn 14 (Premature End)</button>
+                  <button class="trace-tab-btn" type="button" data-target="c2-t15">Turns 15 to 26 (Loop)</button>
+                </div>
+
+                <div class="trace-view active" id="c2-t1">
+                  <div class="trace-block">
+                    <span class="trace-tag">[Obs] Turn 1</span>
+                    <pre class="trace-json">{"arm": {"x": 45.7, "y": 0.4, "z": 25.9, "roll": 3.14, "pitch": 0.06, "yaw": 0.0}, "gripper": {"width": 7.7}}</pre>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-think">[Thinking] Verbatim</span>
+                    <p class="trace-text">"I see the red alphabet soup carton lying flat on the table, positioned between the milk carton and the small blue box. My gripper is open and hovering above the workspace. To grasp the soup, I need to move left and forward toward it, aligning my fingers with the carton's center. I'll close the gripper firmly to secure a grip before lifting it toward the basket."</p>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-act">[Action] Turn 1</span>
+                    <pre class="trace-json">{"arm": {"x": 17.2, "y": -10.4, "z": -1.1, "roll": 0.0, "pitch": 0.0, "yaw": 0.0}, "gripper": {"width": 0.3}}</pre>
+                  </div>
+                </div>
+
+                <div class="trace-view" id="c2-t14">
+                  <div class="trace-block">
+                    <span class="trace-tag">[Obs] Turn 14</span>
+                    <pre class="trace-json">{"arm": {"x": 69.9, "y": 44.9, "z": 4.9, "roll": -2.99, "pitch": -0.12, "yaw": -0.01}, "gripper": {"width": 0.1}}</pre>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-think-danger">[Thinking] Treats Subgoal 1 as Complete</span>
+                    <p class="trace-text">"I see the alphabet soup carton held in my gripper, positioned just above the table near the milk carton and blue cup. The basket is to my left, and I need to lower the carton into it. I'll descend vertically to place the carton inside, then release my grip to complete the task."</p>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-act">[Action] Turn 14 (Keeps Jaws Closed)</span>
+                    <pre class="trace-json">{"arm": {"x": 0.1, "y": 0.1, "z": -12.2, "roll": 0.0, "pitch": -0.0, "yaw": 0.01}, "gripper": {"width": -0.1}}</pre>
+                  </div>
+                </div>
+
+                <div class="trace-view" id="c2-t15">
+                  <div class="trace-block">
+                    <span class="trace-tag">[Obs] Turn 15 &rarr; Turn 26 (Pinned Off-Left)</span>
+                    <pre class="trace-json">{"arm": {"x": 70.2, "y": 44.9, "z": 2.9, "roll": -2.98, "pitch": -0.15, "yaw": -0.01}, "gripper": {"width": 0.2}}</pre>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-think-danger">[Thinking] Verbatim Repetition Across 12 Turns</span>
+                    <p class="trace-text">"I see the alphabet soup carton held in my gripper, positioned just above the table near the milk carton and blue cup. The basket is to my left, and I need to lower the carton into it. I'll move down and slightly left to align with the basket opening, then release my grip to drop the carton inside."</p>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-act">[Action] Repeated Until Step 520 Budget</span>
+                    <pre class="trace-json">{"arm": {"x": -5.3, "y": 35.4, "z": -11.8, "roll": 0.0, "pitch": -0.0, "yaw": 0.01}, "gripper": {"width": -0.2}}</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section id="case-shortcut" class="prose-col">
+          <h3>4.3 Finding 3: The Coordinate-Shortcut Illusion (Spatial Swap: 92.8% &rarr; 1.2%)</h3>
+          <p>The sharpest finding in the 10,000-episode <code>LIBERO-Pro</code> audit is the contrast between <code>Spatial Task</code> and <code>Spatial Swap</code>. When tabletop positions stay fixed and only the goal changes, the 4B agent scores <strong>68.2%</strong>. When objects swap locations on the exact same table, success plunges by <strong>91.6 percentage points</strong> to <strong>1.2% (6/500)</strong>, and <code>Goal Swap</code> similarly collapses to <strong>1.6% (8/500)</strong>.</p>
+
+          <p>Watching Case 3 explains why in five seconds. Under <code>Swap</code>, the red-rimmed plate and the cookie box traded positions: the plate now sits in the bottom-center of the table, while the cookie box occupies the old bottom-left slot (<code>x &approx; 73 cm, y &approx; 23 cm</code>). In Turns 1 to 4, the policy cleanly grasps the target black bowl. At Turn 5, instead of steering toward the relocated plate in the center, it executes its memorized training destination delta directly to <code>x = 73.2 cm, y = 22.9 cm</code>, lowering the bowl onto the table beside the empty plate. Across Turns 9 through 17, even while the empty red-rimmed plate sits clearly to the right in the agent camera, the model's chain-of-thought continues narrating a textbook placement onto the plate.</p>
+
+          <p>Fluency is not grounding.</p>
+
+          <p>Because standard LIBERO resets keep furniture and destination receptacles in nearly identical world coordinates across all 50 trials, pure online RL discovers an easier minimum than 3D visual localization: map the parsed instruction straight to a memorized 3D coordinate slot, while letting the language tokens generate plausible post-hoc visual commentary. High in-distribution accuracy paired with clean <code>&lt;think&gt;</code> prose can conceal that shortcut completely until you run a layout-swap test.</p>
+        </section>
+
+        <!-- CASE 3: COORDINATE-SHORTCUT ILLUSION VIDEO + TRACE -->
+        <div class="wide-block">
+          <div class="case-panel" data-case="case3">
+            <div class="case-header">
+              <div class="case-title-group">
+                <h4 class="case-title">Case 3 (Failure Mode 2): Coordinate-Shortcut Illusion Under Layout Swap</h4>
+                <span class="case-meta">libero_spatial/task_0/swap &middot; trial 1 &middot; 17 turns / 220 steps &middot; score = 0.0</span>
+              </div>
+              <span class="pill pill-danger">FAIL &middot; WRONG COORD</span>
+            </div>
+            <div class="case-grid">
+              <div class="case-video-pane">
+                <div class="video-wrapper">
+                  <video controls autoplay muted loop playsinline preload="metadata" poster="assets/video3_spatial_swap_failure_poster.png">
+                    <source src="assets/video3_spatial_swap_failure.mp4" type="video/mp4">
+                  </video>
+                </div>
+                <p class="case-video-note"><strong>Task:</strong> "pick up the black bowl between the plate and the ramekin and place it on the plate." Plate and cookie box swapped slots. The arm grasps the bowl cleanly (Turns 1 to 4), carries it to the memorized pre-swap plate coordinate (Turn 5), sets it beside the empty plate, and hallucinates plate placement through Turn 17.</p>
+              </div>
+              <div class="case-trace-pane">
+                <div class="trace-tabs" role="tablist" aria-label="Case 3 turns">
+                  <button class="trace-tab-btn active" type="button" data-target="c3-t1">Turn 1 (Approach)</button>
+                  <button class="trace-tab-btn" type="button" data-target="c3-t5">Turn 5 (Old Plate Slot)</button>
+                  <button class="trace-tab-btn" type="button" data-target="c3-t9">Turn 9 (Post-Hoc CoT)</button>
+                </div>
+
+                <div class="trace-view active" id="c3-t1">
+                  <div class="trace-block">
+                    <span class="trace-tag">[Obs] Turn 1</span>
+                    <pre class="trace-json">{"arm": {"x": 45.2, "y": 0.0, "z": 26.1, "roll": -3.14, "pitch": 0.06, "yaw": 0.0}, "gripper": {"width": 7.7}}</pre>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-think">[Thinking] Verbatim</span>
+                    <p class="trace-text">"I see two black bowls: one near the ramekin and cookie box, and one positioned between the red-rimmed plate and the ramekin. The task targets the latter bowl, which sits just above the plate and left of the cookie box. My gripper is open and high; I need to descend toward that bowl's center. I'll move forward and left, lowering the arm while closing the gripper to align with the bowl's rim for a secure grasp."</p>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-act">[Action] Turn 1 (Reaches Bowl)</span>
+                    <pre class="trace-json">{"arm": {"x": 14.3, "y": 23.8, "z": -11.1, "roll": 0.0, "pitch": 0.0, "yaw": 0.0}, "gripper": {"width": 0.3}}</pre>
+                  </div>
+                </div>
+
+                <div class="trace-view" id="c3-t5">
+                  <div class="trace-block">
+                    <span class="trace-tag">[Obs] Turn 5 (Bowl Grasped)</span>
+                    <pre class="trace-json">{"arm": {"x": 59.4, "y": 23.7, "z": 15.4, "roll": 3.13, "pitch": 0.06, "yaw": 0.0}, "gripper": {"width": 0.4}}</pre>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-think-danger">[Thinking] Ignores Relocated Plate</span>
+                    <p class="trace-text">"I hold the black bowl with the yellow rim, the one sitting between the red-striped plate and the small ramekin, not the other bowl near the stove. The plate is just to my left and slightly forward in agentview. I move the arm left and forward to position the bowl directly above the plate's center, keeping the gripper closed to maintain my grasp."</p>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-act">[Action] Turn 5 (Drives to Old Plate Coord x=73.2, y=22.9)</span>
+                    <pre class="trace-json">{"arm": {"x": 13.5, "y": -0.9, "z": 0.1, "roll": 0.0, "pitch": 0.0, "yaw": 0.0}, "gripper": {"width": -0.4}}</pre>
+                  </div>
+                </div>
+
+                <div class="trace-view" id="c3-t9">
+                  <div class="trace-block">
+                    <span class="trace-tag">[Obs] Turn 9 (Stuck Left of Empty Plate)</span>
+                    <pre class="trace-json">{"arm": {"x": 73.9, "y": 23.3, "z": 3.0, "roll": 3.12, "pitch": 0.1, "yaw": 0.0}, "gripper": {"width": 1.1}}</pre>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-think-danger">[Thinking] Post-Hoc Rationalization</span>
+                    <p class="trace-text">"I see the black bowl with the white patterned interior held in my gripper, positioned just above the table near the red-and-white striped plate. The ramekin sits further back, and the wooden cabinet is to the right, confirming I have the correct bowl. My gripper is nearly closed around the bowl's rim. I will release it gently onto the plate by opening the gripper, aligning the bowl centered on the plate's surface."</p>
+                  </div>
+                  <div class="trace-block">
+                    <span class="trace-tag tag-act">[Action] Turn 9 (Micro-Delta Over Empty Slot)</span>
+                    <pre class="trace-json">{"arm": {"x": 0.6, "y": 0.3, "z": 0.3, "roll": 0.0, "pitch": 0.0, "yaw": -0.0}, "gripper": {"width": -1.1}}</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 5: HONEST SCOPE & PART II -->
+        <section id="scope" class="prose-col">
+          <h2>5. Honest Scope Boundaries and What Comes Next</h2>
+
+          <p>Stating what Part I does not prove matters as much as the numbers it does report:</p>
+          <ul>
+            <li><strong>Coupled comparison in Stage-1:</strong> Our unanchored baseline used Template SFT + <code>kl = 0</code>, while our anchored run combined Visual-CoT SFT + Mastery Anchoring + <code>low_var_kl = 0.005</code>. The training curves confirm that Mastery Anchoring + light KL prevents the post-45% KL explosion, but cleanly separating the exact contribution of cold-start quality vs. Mastery Anchoring vs. <code>low_var_kl</code> requires a controlled 2&times;2 ablation from the same Visual-CoT checkpoint.</li>
+            <li><strong>Single-subgoal training pool:</strong> Stage-1 excluded <code>LIBERO-10</code>, so the 69.65% four-suite average underestimates the 4B model's full-benchmark ceiling relative to 27B baselines trained on all four suites.</li>
+            <li><strong>Privileged cold-start traces and simulation scope:</strong> Unlike zero-demonstration <code>PEAR-27B</code>, our 4B model used 417 simulator-generated Visual-CoT warm-start trajectories (strictly isolated from evaluation trials), and all evaluations in Part I remain in simulation.</li>
+          </ul>
+
+          <div class="next-part-card">
+            <h3>Coming in Introduction to RUA (Part II)</h3>
+            <p>Part II closes all three gaps directly: Stage-2 multi-subgoal RL adding <code>LIBERO-10</code> and <code>Goal task_3</code> to break the Single-Subgoal Attractor and push four-suite accuracy past 80%, a matched-initialization 2&times;2 causal ablation isolating Mastery Anchoring from <code>low_var_kl</code> and cold start, and zero-leakage layout-randomization RL targeting the 1.2% <code>LIBERO-Pro Swap</code> cliff.</p>
+          </div>
+        </section>
+
+        <!-- REFERENCES -->
+        <section id="references" class="prose-col">
+          <h2>References</h2>
+          <ol class="ref-list">
+            <li><span class="ref-idx">[1]</span><span>PEAR: Physical Embodied Agentic Reasoning via Reinforcement Learning in Simulation. arXiv:2611.18562, 2026.</span></li>
+            <li><span class="ref-idx">[2]</span><span>Z. Shao et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (GRPO). arXiv:2402.03300, 2024.</span></li>
+            <li><span class="ref-idx">[3]</span><span>Q. Yu et al. DAPO: An Open-Source LLM Reinforcement Learning System at Scale (<code>filter_groups</code>). arXiv:2503.14476, 2025.</span></li>
+            <li><span class="ref-idx">[4]</span><span>H. Zhu, J. Su, P. Lai, R. Ma, W. Zhang, L. Yang, G. Chen. Anchored Supervised Fine-Tuning (ASFT). <a href="https://arxiv.org/abs/2509.23753" target="_blank" rel="noreferrer">arXiv:2509.23753</a>, ICLR 2026.</span></li>
+            <li><span class="ref-idx">[5]</span><span>Neso: Native Embodied Spatial-Reasoning Agents. arXiv:2612.02557, 2026.</span></li>
+            <li><span class="ref-idx">[6]</span><span>Phycoder: Compute-Efficient Vision-Language Agents for Embodied Manipulation. arXiv:2612.15470, 2026.</span></li>
+            <li><span class="ref-idx">[7]</span><span>Physical Intelligence. &pi;<sub>0.5</sub>: A Vision-Language-Action Model with Open-World Generalization. 2025.</span></li>
+            <li><span class="ref-idx">[8]</span><span>B. Liu et al. LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning. NeurIPS 2023.</span></li>
+            <li><span class="ref-idx">[9]</span><span>G. Sheng et al. HybridFlow: A Flexible and Efficient RLHF Framework (<code>verl</code>). EuroSys 2025.</span></li>
+          </ol>
+
+          <footer class="article-footer">
+            <span>&copy; 2026 He Zhu &middot; Research Notes</span>
+            <a href="../../index.html">Back to Homepage</a>
+          </footer>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    // Synchronized trajectory turn tabs
+    document.querySelectorAll('.case-panel').forEach((panel) => {
+      const buttons = panel.querySelectorAll('.trace-tab-btn');
+      const views = panel.querySelectorAll('.trace-view');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-target');
+          buttons.forEach((b) => b.classList.toggle('active', b === btn));
+          views.forEach((v) => v.classList.toggle('active', v.id === targetId));
+        });
+      });
+    });
+
+    // Accurate scroll-spy for desktop TOC across both section blocks and h3 headings
+    const tocLinks = Array.from(document.querySelectorAll('.toc-list a'));
+    const tocTargets = tocLinks
+      .map((a) => ({ link: a, el: document.querySelector(a.getAttribute('href')) }))
+      .filter((item) => item.el);
+    let ticking = false;
+    function syncActiveToc() {
+      ticking = false;
+      if (!tocTargets.length) return;
+      let active = tocTargets[0];
+      for (const item of tocTargets) {
+        if (item.el.getBoundingClientRect().top <= 130) {
+          active = item;
+        }
+      }
+      tocLinks.forEach((a) => a.classList.toggle('active', a === active.link));
+    }
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(syncActiveToc);
+      }
+    }, { passive: true });
+    syncActiveToc();
+  </script>
+</body>
+</html>
