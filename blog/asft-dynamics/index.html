@@ -871,12 +871,36 @@ p^*(v) &= \frac{\lambda\,p_{\text{base}}(v)}{\mu - p_{\text{data}}(v)} \qquad \b
       <figcaption><strong>Figure 2 · Full-parameter Qwen3-0.6B dynamics (200 steps, MedMCQA explanations → MMLU-Medical).</strong> DFT pushes 44.0% of target tokens above $p&gt;0.90$ while crushing 39.8% below $p&lt;0.01$ (KL 3.88, entropy 0.40, OOD 23.8%). SFT and SFT+KL suffer representation corruption (OOD 20.7% / 23.1%). ASFT ($\lambda=0.05$) locks KL flat at 0.45 and is the only method improving both ID (34.9%, peak 36.0%) and OOD (40.3%, peak 41.0%) above the 36.9% base model.</figcaption>
     </figure>
 
-    <h2>5. Paper Results &amp; Adoption</h2>
+    <h2 id="bio-vs-math">5. Why ASFT Gains More on Bio/Medical Than Math (and Why Not Other Fixes?)</h2>
+
+    <p>A recurring question about ASFT is why its advantage over SFT and DFT is much larger on knowledge-intensive domains like medicine and biology than on math. To remove the dataset-size confounder (100k math vs. 10k medical in the paper), we run a matched-scale controlled experiment on <code>Qwen3-4B-Instruct-2507</code> (LoRA <code>r=32</code>, <code>N=800</code> training examples, 100 steps, <code>lr=1.5e-4</code>) comparing <strong>Math (GSM8K)</strong> against <strong>Bio/Medical (MedMCQA → MMLU-Medical)</strong>.</p>
+
+    <figure>
+      <img src="asft_math_vs_bio_4b.png" alt="Why ASFT gains more on Bio/Medical than Math on Qwen3-4B-Instruct-2507">
+      <figcaption><strong>Figure 3 · Controlled Math vs. Bio/Medical comparison (Qwen3-4B-Instruct-2507, LoRA r=32, matched N=800, 100 steps).</strong> <strong>(A)</strong> Before any training, Bio/Medical targets contain <strong>2.6×</strong> more low-prior tokens ($p_{\text{base}} &lt; 0.05$: 29.8% vs. 11.6%) and <strong>3.7×</strong> higher base entropy (1.21 vs. 0.33 nats, PPL 15.3 vs. 3.4) than Math. <strong>(B)</strong> Standard SFT still improves on Math (53.1% → 57.8%) but collapses on Bio/Medical (47.3% → 31.3% ID, 77.7% → 65.6% OOD MMLU-Med, entropy inflating to 1.83), making ASFT's net gain over SFT substantially larger on Bio (+14.5 ID / +9.4 OOD vs. +9.4 ID / +2.7 OOD on Math—<strong>3.4×</strong> stronger OOD protection). <strong>(C)</strong> DFT's KL explodes to 2.97 (Math) and 3.52 (Bio) while collapsing entropy by 79–90%, whereas ASFT locks KL at 0.35 / 0.42 (<strong>8.4–8.5×</strong> lower). Note: in short 100-step LoRA the frozen 4B backbone temporarily buffers DFT's MCQ accuracy (77.3% OOD), whereas under full-parameter fine-tuning (Figure 2) that KL &gt; 3.5 drift directly overwrites backbone weights and collapses OOD.</figcaption>
+    </figure>
+
+    <p>This also clarifies why simpler alternatives fall short when trying to fix SFT or DFT:</p>
+
+    <table class="notation-tbl">
+      <thead>
+        <tr><th>Method</th><th>Mechanism &amp; Trade-off</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Standard SFT</strong></td><td>Applies its largest gradient magnitude ($1 - p_\theta(y^*)$) to low-prior targets; manageable on narrow math (11.6% low-prior tokens) but corrupts representations on knowledge-heavy domains (29.8% low-prior tokens).</td></tr>
+        <tr><td><strong>SFT + KL</strong></td><td>Uses a fixed mixing weight $1/(1+\lambda)$: small $\lambda$ lets noisy low-probability targets corrupt weights, while raising $\lambda$ enough to suppress that noise simultaneously dilutes high-probability correct answers.</td></tr>
+        <tr><td><strong>DFT + Early Stopping / Small LR</strong></td><td>Treats the symptom without changing the degenerate linear potential $\langle p_{\text{data}}, p_\theta \rangle$ (Eq. 6); slowing optimization slows both learning and vertex collapse together.</td></tr>
+        <tr><td><strong>Online RL (GRPO / DAPO)</strong></td><td>Strong generalization, but requires online rollouts and verifiers (~30× more compute than SFT).</td></tr>
+        <tr><td><strong>ASFT (Ours)</strong></td><td>Pairs $\operatorname{sg}(p_\theta(y^*))$ reweighting with a lightweight Forward-KL anchor: noisy targets automatically fall back to $p_{\text{base}}$ ($\alpha \to 0$), while consistent paths sharpen inside an explicit trust region at ~3% of online RL compute.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>6. Paper Results &amp; Adoption</h2>
 
     <div class="metrics-strip">
       <div class="m-card">
         <div class="m-num">~3% Compute</div>
-        <div class="m-desc">Matches online RL (DAPO 42.3 vs. ASFT 42.0 on Medical QA) with zero rollouts; <code>ASFT + DAPO</code> reaches 44.1.</div>
+        <div class="m-desc">Matches online RL (DAPO 42.3 vs. ASFT 42.0 on Medical QA) with zero rollouts; <code style="white-space:nowrap;">ASFT + DAPO</code> reaches 44.1.</div>
       </div>
       <div class="m-card">
         <div class="m-num">+17.9 / +10.7</div>
