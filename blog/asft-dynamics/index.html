@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Why Smaller Gradients Drift Faster: DFT vs. ASFT in 3 Minutes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+  <style>
+    :root {
+      --bg: #fdfdfb;
+      --surface: #f6f5f0;
+      --ink: #1a1a1a;
+      --ink-body: #2c2c2c;
+      --ink-muted: #666660;
+      --border: #e6e4dc;
+      --accent: #1d4ed8;
+      --accent-soft: #eff4ff;
+      --red: #b91c1c;
+      --serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink-body);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(253, 253, 251, 0.92);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+    }
+    .topbar-brand {
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .topbar-links {
+      display: flex;
+      gap: 20px;
+    }
+    .topbar-links a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .topbar-links a:hover { color: var(--ink); }
+
+    article {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 48px 24px 92px;
+    }
+
+    article header {
+      margin-bottom: 28px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+    .kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-family: var(--serif);
+      font-size: 38px;
+      line-height: 1.18;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin: 0 0 14px;
+    }
+    .deck {
+      font-family: var(--serif);
+      font-size: 19px;
+      line-height: 1.52;
+      color: var(--ink-muted);
+      margin: 0 0 18px;
+    }
+    .byline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      align-items: center;
+    }
+    .byline strong { color: var(--ink); font-weight: 600; }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .pill {
+      padding: 4px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      text-decoration: none;
+    }
+    .pill:hover { background: #efede6; }
+
+    h2 {
+      font-family: var(--serif);
+      font-size: 26px;
+      line-height: 1.3;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin: 44px 0 14px;
+      scroll-margin-top: 72px;
+    }
+    p { margin: 0 0 16px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.85em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .tldr {
+      margin: 0 0 28px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      font-size: 15px;
+      line-height: 1.68;
+    }
+    .tldr strong { color: var(--ink); }
+
+    .eq-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 18px 0;
+      padding: 11px 16px;
+      background: #faf9f5;
+      border: 1px solid #eceae2;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .eq-body { flex: 1; text-align: center; min-width: 0; overflow-x: auto; }
+    .eq-num { font-family: var(--mono); font-size: 12px; color: var(--ink-muted); flex-shrink: 0; }
+
+    /* Interactive Distribution Widget */
+    .widget {
+      margin: 26px -56px 32px;
+      padding: 18px 20px 16px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.035);
+    }
+    .widget-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f0eee7;
+      margin-bottom: 14px;
+    }
+    .widget-title { font-size: 14.2px; font-weight: 600; color: var(--ink); }
+    .widget-tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .w-tab {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .w-tab.active {
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .widget-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .play-btn {
+      font-family: var(--sans);
+      font-size: 12.2px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      min-width: 70px;
+    }
+    .play-btn:hover { background: #1e40af; }
+    .ctrl-group { display: flex; align-items: center; gap: 8px; }
+    .ctrl-group input[type="range"] { width: 150px; accent-color: var(--accent); cursor: pointer; }
+    .ctrl-val { font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--ink); min-width: 40px; }
+
+    .dist-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .dist-grid.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .dist-card {
+      padding: 13px 14px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fdfdfb;
+    }
+    .dist-card.asft-card { border-color: #93c5fd; background: #f8fbff; }
+    .dist-card.dft-card  { border-color: #fecaca; background: #fffafa; }
+    .dc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+    .dc-name { font-size: 13.8px; font-weight: 600; color: var(--ink); }
+    .dc-tag  { font-family: var(--mono); font-size: 10.8px; color: var(--ink-muted); }
+    .dc-loss {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      background: rgba(0,0,0,0.03);
+      padding: 3px 7px;
+      border-radius: 5px;
+      margin-bottom: 8px;
+      display: inline-block;
+    }
+    .curve-svg {
+      width: 100%;
+      height: 152px;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .curve-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 10px 0 4px;
+      align-items: center;
+    }
+    .cl-item { display: inline-flex; align-items: center; gap: 6px; }
+    .cl-line { width: 18px; height: 0; border-top: 2px solid #1d4ed8; display: inline-block; }
+    .cl-line.base { border-top: 2px dashed #9ca3af; }
+    .cl-line.data { border-top: 2px dotted #374151; }
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      height: 120px;
+      padding: 8px 4px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 7px;
+      position: relative;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 30%;
+      height: 100%;
+      justify-content: flex-end;
+      position: relative;
+    }
+    .bar-val { font-family: var(--mono); font-size: 10.5px; color: var(--ink); margin-bottom: 3px; }
+    .bar-fill { width: 82%; border-radius: 4px 4px 0 0; transition: height 0.14s ease-out; min-height: 2px; }
+    .bar-lbls {
+      display: flex;
+      justify-content: space-around;
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      margin-bottom: 8px;
+    }
+    .dc-metrics {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11.2px;
+      color: var(--ink-muted);
+      padding-top: 7px;
+      border-top: 1px dashed #eceae2;
+    }
+    .dc-metrics strong { color: var(--ink); }
+    .widget-cap { margin-top: 10px; font-size: 13px; line-height: 1.55; color: var(--ink-muted); }
+
+    /* 2D Simplex Trajectory Layout (Distill / Muon style) */
+    .simplex-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: center;
+    }
+    .simplex-canvas-box {
+      position: relative;
+      background: #fdfdfb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    #simplex-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    #simplex-canvas.grab-canvas { cursor: grab; touch-action: none; }
+    #simplex-canvas.grab-canvas:active { cursor: grabbing; }
+    .surf-pills {
+      display: inline-flex;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .surf-btn {
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .surf-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .grid-3d {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .card-3d {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fdfdfb;
+      padding: 10px 10px 8px;
+    }
+    .card-3d.asft-card { border-color: #93c5fd; background: #f8fbff; }
+    .card-3d.dft-card  { border-color: #fecaca; background: #fffafa; }
+    .card-3d-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 2px;
+    }
+    .card-3d-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .card-3d-sub { font-family: var(--mono); font-size: 10.2px; color: var(--ink-muted); }
+    .plot-3d-slot { width: 100%; height: 270px; }
+    @media (max-width: 820px) {
+      .grid-3d { grid-template-columns: 1fr; }
+    }
+    /* Complete Mathematical Derivation cards */
+    .deriv-box {
+      margin: 18px 0 22px;
+      padding: 18px 22px 14px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.025);
+    }
+    .deriv-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #f0eee7;
+    }
+    .deriv-title {
+      font-family: var(--serif);
+      font-size: 18.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .deriv-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .deriv-box p { font-size: 15px; line-height: 1.72; margin: 0 0 12px; }
+    .deriv-box .eq-row { margin: 12px 0 14px; padding: 10px 14px; }
+    .deriv-list {
+      margin: 8px 0 6px;
+      padding-left: 20px;
+      font-size: 14.8px;
+      line-height: 1.7;
+    }
+    .deriv-list li { margin-bottom: 6px; }
+    .notation-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 22px;
+      font-size: 14px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .notation-tbl th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      background: var(--surface);
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .notation-tbl td {
+      padding: 7.5px 14px;
+      border-bottom: 1px solid #f0eee7;
+      vertical-align: top;
+      line-height: 1.55;
+    }
+    .notation-tbl tr:last-child td { border-bottom: none; }
+    .notation-tbl td:first-child {
+      width: 155px;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+    .simplex-side {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .s-row {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fdfdfb;
+      font-size: 12.5px;
+    }
+    .s-row.asft-row { border-color: #93c5fd; background: #f8fbff; }
+    .s-row.dft-row  { border-color: #fecaca; background: #fffafa; }
+    .s-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .s-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .s-name { font-weight: 600; color: var(--ink); }
+    .s-status { font-family: var(--mono); font-size: 10.8px; color: var(--ink-muted); }
+    .s-vals {
+      font-family: var(--mono);
+      font-size: 11.4px;
+      color: var(--ink-body);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    @media (max-width: 820px) {
+      .simplex-wrap { grid-template-columns: 1fr; }
+    }
+
+    figure {
+      margin: 26px -56px 28px;
+      padding: 14px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+    figure img { display: block; width: 100%; height: auto; border-radius: 4px; }
+    figcaption {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid #f0eee7;
+      font-size: 13.3px;
+      line-height: 1.58;
+      color: var(--ink-muted);
+    }
+    figcaption strong { color: var(--ink); }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 24px 0 28px;
+    }
+    .m-card {
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .m-num {
+      font-family: var(--serif);
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .m-desc { font-size: 12.8px; color: var(--ink-muted); line-height: 1.45; }
+
+    .bibtex-wrap { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .bibtex-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .copy-btn {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--surface); }
+    pre.bibtex {
+      margin: 0;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.58;
+      overflow-x: auto;
+      color: var(--ink);
+    }
+
+    @media (max-width: 900px) {
+      .widget, figure { margin: 24px 0; }
+      .dist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics-strip { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      h1 { font-size: 29px; }
+      .deck { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="https://zhuchichi56.github.io/" target="_blank" rel="noopener">He Zhu</a>
+      <div class="topbar-links">
+        <a href="#derivation">Math</a>
+        <a href="https://arxiv.org/abs/2509.23753" target="_blank" rel="noopener">Paper</a>
+        <a href="https://github.com/zhuchichi56/ASFT" target="_blank" rel="noopener">Code</a>
+        <a href="#citation">Cite</a>
+      </div>
+    </div>
+  </nav>
+
+  <article>
+    <header>
+      <div class="kicker">ICLR 2026 · 3-Minute Visual Explainer</div>
+      <h1>Why Smaller Gradients Drift Faster: Understanding DFT and ASFT</h1>
+      <p class="deck">Dynamic Fine-Tuning shrinks every token's gradient by $p_{y^*} \in (0, 1)$, yet drifts far more violently than SFT. Here is the optimization mechanism—and why one lightweight KL anchor turns SFT into sampling-free RL.</p>
+      <div class="byline">
+        <span><strong>He Zhu</strong> · Peking University</span>
+        <span>December 2026</span>
+      </div>
+      <div class="pill-row">
+        <a class="pill" href="https://arxiv.org/abs/2509.23753" target="_blank" rel="noopener">arXiv:2509.23753</a>
+        <a class="pill" href="https://github.com/zhuchichi56/ASFT" target="_blank" rel="noopener">github.com/zhuchichi56/ASFT</a>
+        <a class="pill" href="https://github.com/hiyouga/LlamaFactory/commit/675ce8c" target="_blank" rel="noopener">LlamaFactory (PR #10174)</a>
+        <a class="pill" href="#citation">BibTeX</a>
+      </div>
+    </header>
+
+    <div class="tldr">
+      <strong>TL;DR.</strong> Standard SFT puts its largest gradients on low-probability tokens, which corrupts pretrained representations but implicitly counterbalances distribution sharpening. DFT multiplies the loss by $\operatorname{sg}(p_{y^*})$ to filter that noise, yet removing the counterbalance turns the objective into a linear potential whose optimum is a zero-entropy vertex—amplified by AdamW into severe KL drift. <strong>ASFT</strong> restores an explicit KL anchor to the base model, converting SFT into sampling-free KL-regularized RL at ~3% of online RL compute.
+    </div>
+
+    <!-- Hero Interactive Distribution Evolution Widget -->
+    <div class="widget" id="dist-widget">
+      <div class="widget-header">
+        <div class="widget-title">Interactive · Optimization Trajectories &amp; Distribution Dynamics</div>
+        <div class="widget-tabs">
+          <button class="w-tab active" data-mode="simplex2d" onclick="setWidgetMode('simplex2d')">2D Simplex Trajectory</button>
+          <button class="w-tab" data-mode="simplex3d" onclick="setWidgetMode('simplex3d')">3D Loss Surface</button>
+          <button class="w-tab" data-mode="curve" onclick="setWidgetMode('curve')">Distribution Curves</button>
+          <button class="w-tab" data-mode="qwen" onclick="setWidgetMode('qwen')">Real Qwen3-0.6B (H20)</button>
+        </div>
+      </div>
+      <div class="widget-controls">
+        <button class="play-btn" id="w-play" onclick="togglePlay()">Pause</button>
+        <div class="ctrl-group">
+          <span>Step</span>
+          <input type="range" id="w-step" min="0" max="240" step="1" value="0" oninput="onStepInput(this.value)">
+          <span class="ctrl-val" id="w-step-val">0</span>
+        </div>
+        <div class="ctrl-group" id="w-lam-group">
+          <span>$\lambda$</span>
+          <input type="range" id="w-lam" min="0.04" max="0.45" step="0.02" value="0.20" oninput="onLamInput(this.value)">
+          <span class="ctrl-val" id="w-lam-val">0.20</span>
+        </div>
+      </div>
+      <div id="w-simplex-host">
+        <div class="simplex-wrap">
+          <div class="simplex-canvas-box">
+            <canvas id="simplex-canvas" width="520" height="445"></canvas>
+          </div>
+          <div class="simplex-side" id="w-simplex-side"></div>
+        </div>
+      </div>
+      <div id="w-3d-host" style="display:none;">
+        <div class="grid-3d">
+          <div class="card-3d dft-card">
+            <div class="card-3d-head"><span class="card-3d-title" style="color:#b91c1c;">DFT · Linear Ramp</span><span class="card-3d-sub">no walls</span></div>
+            <div class="plot-3d-slot" id="p3d-dft"></div>
+            <div class="dc-metrics" id="m3d-dft"></div>
+          </div>
+          <div class="card-3d">
+            <div class="card-3d-head"><span class="card-3d-title">SFT · Edge Valley</span><span class="card-3d-sub">min on p(C)=0</span></div>
+            <div class="plot-3d-slot" id="p3d-sft"></div>
+            <div class="dc-metrics" id="m3d-sft"></div>
+          </div>
+          <div class="card-3d asft-card">
+            <div class="card-3d-head"><span class="card-3d-title" style="color:#1d4ed8;">ASFT · KL Bowl</span><span class="card-3d-sub">interior ★</span></div>
+            <div class="plot-3d-slot" id="p3d-asft"></div>
+            <div class="dc-metrics" id="m3d-asft"></div>
+          </div>
+        </div>
+      </div>
+      <div class="dist-grid" id="w-grid" style="display:none;"></div>
+      <div class="curve-legend" id="w-legend" style="display:none;">
+        <span class="cl-item"><span class="cl-line" style="border-color:#2563eb;"></span>Model $p_\theta^{(t)}(v)$</span>
+        <span class="cl-item"><span class="cl-line data"></span>Data $p_{\text{data}}(v)$</span>
+        <span class="cl-item"><span class="cl-line base"></span>Base $p_{\text{base}}(v)$</span>
+      </div>
+      <div class="widget-cap" id="w-cap"></div>
+    </div>
+
+    <h2>1. The Paradox: Why DFT Drifts Despite Smaller Gradients</h2>
+
+    <p>In standard SFT, the negative target-logit gradient $-\partial\mathcal{L}_{\text{SFT}}/\partial z_{y^*}$ is $1 - p_{y^*}$; in DFT ($\mathcal{L}_{\text{DFT}} = -\operatorname{sg}(p_{y^*})\log p_{y^*}$), it shrinks to $p_{y^*}(1 - p_{y^*})$. Taking the expectation over the conditional data distribution $p_{\text{data}}(\cdot \mid s)$ reveals why this smaller gradient drives faster collapse:</p>
+
+    <div class="eq-row">
+      <div class="eq-body">$$\mathbb{E}\!\left[-\nabla_\theta \mathcal{L}_{\text{SFT}}\right] = \nabla_\theta\!\sum_v p_{\text{data}}(v)\log p_\theta(v), \qquad \mathbb{E}\!\left[-\nabla_\theta \mathcal{L}_{\text{DFT}}\right] = \nabla_\theta\!\sum_v p_{\text{data}}(v)\,p_\theta(v).$$</div>
+      <div class="eq-num">(1)</div>
+    </div>
+
+    <p>SFT maximizes a proper scoring rule whose unique maximizer $p^* = p_{\text{data}}$ lies in the relative interior of the data support (assuming $|\operatorname{supp}(p_{\text{data}})| \ge 2$). DFT maximizes a linear inner product whose optimum is always an extreme one-hot vertex. Dynamically, SFT's large $(1-p_{y^*})$ gradients on misranked targets pull up lower-ranked tokens and suppress overconfident top-1 logits, implicitly counterbalancing logit-margin growth. DFT zeroes out those counterbalancing gradients; under AdamW's second-moment normalization ($\Delta\theta \propto m_t / \sqrt{v_t}$), the remaining aligned updates on high-probability targets take near-full steps that continually expand logit margins—lowering effective Softmax temperature and compressing non-argmax tokens in $p_{\text{data}}(\cdot \mid s)$ toward zero.</p>
+
+    <h2>2. ASFT: Sampling-Free KL-Regularized RL</h2>
+
+    <p>ASFT keeps DFT's probability reweighting and adds a lightweight KL anchor back to the base model $\pi_{\text{base}}$. Writing the released Forward-KL implementation in logit space yields both an adaptive per-step mixing rule and a closed-form stationary distribution:</p>
+
+    <div class="eq-row">
+      <div class="eq-body">$$\begin{aligned}
+-\frac{\partial \mathcal{L}_{\text{ASFT}}}{\partial z_v} &= (p_{y^*} + \lambda)\Big[\alpha\,\mathbb{I}[v=y^*] + (1-\alpha)\,p_{\text{base}}(v) - p_v\Big], \qquad \alpha = \frac{p_{y^*}}{p_{y^*} + \lambda}, \\[4pt]
+p^*(v) &= \frac{\lambda\,p_{\text{base}}(v)}{\mu - p_{\text{data}}(v)} \qquad \big(\mu &gt; \max_v p_{\text{data}}(v),\; \textstyle\sum_v p^*(v)=1\big).
+\end{aligned}$$</div>
+      <div class="eq-num">(2)</div>
+    </div>
+
+    <p>Unlike <code>SFT + KL</code>—whose mixing weight $1/(1+\lambda)$ stays fixed, so noisy low-probability targets still corrupt weights—ASFT automatically falls back to $p_{\text{base}}$ whenever $p_{y^*} \ll \lambda$. At equilibrium, the denominator $\mu - p_{\text{data}}(v)$ moderately sharpens consistent reasoning paths beyond SFT (for small $\lambda$), while the numerator $\lambda p_{\text{base}}(v)$ preserves base-supported knowledge and entropy even for tokens absent from the training set. Equivalently, because $\mathbb{E}_{y\sim\pi_\theta}[\mathbb{I}[y=y^*]] = \pi_\theta(y^*)$ analytically without rollouts, <strong>ASFT converts SFT into token-level, sampling-free, Forward-KL-regularized RL</strong> ($\max_\theta \pi_\theta(y^*) - \lambda D_{\text{KL}}(\pi_{\text{base}}\,\|\,\pi_\theta)$), whereas pure DFT is its unregularized zero-entropy limit ($\lambda \to 0$).</p>
+
+    <h2 id="derivation">3. Complete Mathematical Derivation</h2>
+
+    <p>To keep every step self-contained, we fix a single decoding prefix $s_t$ and use one consistent notation throughout Equations (3)–(10):</p>
+
+    <table class="notation-tbl">
+      <thead>
+        <tr><th>Symbol</th><th>Definition</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>$V,\; \Delta^{|V|-1}$</td><td>Token vocabulary (e.g., $|V|=151{,}936$ in Qwen3) and the probability simplex of all valid next-token distributions over $V$.</td></tr>
+        <tr><td>$s_t,\; v,\; y^*$</td><td>Input context prefix $s_t$ at step $t$; any candidate token $v \in V$; ground-truth target token $y^* \in V$ in a training sample.</td></tr>
+        <tr><td>$z_v \in \mathbb{R}$</td><td>Pre-Softmax logit produced by the model for token $v$ given $s_t$.</td></tr>
+        <tr><td>$p_\theta(v)$</td><td>Current policy's probability of token $v$ given $s_t$, i.e., $p_\theta(v) \equiv \pi_\theta(v \mid s_t) = \frac{e^{z_v}}{\sum_{u \in V} e^{z_u}}$; the full vector is $p_\theta \in \Delta^{|V|-1}$.</td></tr>
+        <tr><td>$p_{\text{base}}(v)$</td><td>Frozen base model's probability of token $v$ given $s_t$, i.e., $\pi_{\text{base}}(v \mid s_t)$.</td></tr>
+        <tr><td>$p_{\text{data}}(v)$</td><td>Empirical frequency of next token $v$ across training samples sharing context $s_t$ (so $\sum_{v \in V} p_{\text{data}}(v) = 1$).</td></tr>
+        <tr><td>$\lambda &gt; 0,\; \operatorname{sg}(\cdot)$</td><td>Forward-KL anchor weight (<code>kl_weight</code>) and the stop-gradient operator.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="deriv-box">
+      <div class="deriv-head">
+        <span class="deriv-title">3.1 Per-Token Logit Gradients (SFT, DFT, and ASFT)</span>
+        <span class="deriv-tag">Eq. (3)–(5)</span>
+      </div>
+      <p>Start from the standard Softmax Jacobian for any pair of tokens $j, v \in V$:</p>
+      <div class="eq-row">
+        <div class="eq-body">$$\frac{\partial p_\theta(j)}{\partial z_v} = p_\theta(j)\big(\mathbb{I}[j=v] - p_\theta(v)\big), \qquad \frac{\partial \log p_\theta(j)}{\partial z_v} = \mathbb{I}[j=v] - p_\theta(v).$$</div>
+        <div class="eq-num">(3)</div>
+      </div>
+      <p>Applying Eq. (3) to the per-token SFT loss $\mathcal{L}_{\text{SFT}} = -\log p_\theta(y^*)$ and the DFT loss $\mathcal{L}_{\text{DFT}} = -\operatorname{sg}(p_\theta(y^*))\log p_\theta(y^*)$ gives:</p>
+      <div class="eq-row">
+        <div class="eq-body">$$\begin{aligned}
+-\frac{\partial \mathcal{L}_{\text{SFT}}}{\partial z_v} &= \mathbb{I}[v=y^*] - p_\theta(v), \\[4pt]
+-\frac{\partial \mathcal{L}_{\text{DFT}}}{\partial z_v} &= p_\theta(y^*)\big(\mathbb{I}[v=y^*] - p_\theta(v)\big) = \frac{\partial p_\theta(y^*)}{\partial z_v}.
+\end{aligned}$$</div>
+        <div class="eq-num">(4)</div>
+      </div>
+      <p>Even though $\operatorname{sg}(\cdot)$ blocks differentiation through the weight, multiplying $\nabla_z \log p_\theta(y^*)$ by $p_\theta(y^*)$ reproduces the exact gradient of $p_\theta(y^*)$ itself. Now define $\mathcal{L}_{\text{ASFT}} = \mathcal{L}_{\text{DFT}} + \lambda\, D_{\text{KL}}(p_{\text{base}} \| p_\theta)$. Using Eq. (3), the Forward-KL anchor contributes $\lambda(p_{\text{base}}(v) - p_\theta(v))$; summing both terms and factoring out $(p_\theta(y^*) + \lambda)$ yields the adaptive mixing rule:</p>
+      <div class="eq-row">
+        <div class="eq-body">$$\begin{aligned}
+-\frac{\partial \mathcal{L}_{\text{ASFT}}}{\partial z_v} &= p_\theta(y^*)\big(\mathbb{I}[v=y^*] - p_\theta(v)\big) + \lambda\big(p_{\text{base}}(v) - p_\theta(v)\big) \\[4pt]
+&= \big(p_\theta(y^*) + \lambda\big)\Big[\alpha\,\mathbb{I}[v=y^*] + (1-\alpha)\,p_{\text{base}}(v) - p_\theta(v)\Big], \\[4pt]
+\alpha &= \frac{p_\theta(y^*)}{p_\theta(y^*)+\lambda}.
+\end{aligned}$$</div>
+        <div class="eq-num">(5)</div>
+      </div>
+    </div>
+
+    <div class="deriv-box">
+      <div class="deriv-head">
+        <span class="deriv-title">3.2 Expected Potential: Why SFT Stays on Data Support While DFT Collapses to a Vertex</span>
+        <span class="deriv-tag">Eq. (6)</span>
+      </div>
+      <p>Grouping all training samples that share context $s_t$ and taking the expectation over $y^* \sim p_{\text{data}}(\cdot)$ converts the per-token gradients in Eq. (4) into exact gradients of two population potentials:</p>
+      <div class="eq-row">
+        <div class="eq-body">$$\begin{aligned}
+\mathbb{E}_{y^*\sim p_{\text{data}}}\!\left[-\nabla_\theta \mathcal{L}_{\text{SFT}}\right] &= \nabla_\theta \underbrace{\sum_{v \in V} p_{\text{data}}(v)\log p_\theta(v)}_{\Phi_{\text{SFT}}(p_\theta)\;(\text{concave})}, \\[6pt]
+\mathbb{E}_{y^*\sim p_{\text{data}}}\!\left[-\nabla_\theta \mathcal{L}_{\text{DFT}}\right] &= \nabla_\theta \underbrace{\sum_{v \in V} p_{\text{data}}(v)\,p_\theta(v)}_{\Phi_{\text{DFT}}(p_\theta)\;(\text{linear})}.
+\end{aligned}$$</div>
+        <div class="eq-num">(6)</div>
+      </div>
+      <ul class="deriv-list">
+        <li><strong>SFT ($\Phi_{\text{SFT}}$)</strong> is concave on $\Delta^{|V|-1}$ (and strictly concave on $\operatorname{supp}(p_{\text{data}})$); by Gibbs' inequality, its unique maximizer is $p^* = p_{\text{data}}$, lying in the relative interior of $\operatorname{supp}(p_{\text{data}})$ (though still on the boundary $p(v) = 0$ for tokens absent from the training data).</li>
+        <li><strong>DFT ($\Phi_{\text{DFT}}$)</strong> is a linear functional $\langle p_{\text{data}}, p_\theta \rangle$ on $\Delta^{|V|-1}$. By the fundamental theorem of linear programming, its maximizer is an extreme one-hot vertex $e_{v^*}$ with $v^* \in \arg\max_v p_{\text{data}}(v)$ (unique whenever the maximizer is unique; zero entropy, infinite logit margin).</li>
+      </ul>
+    </div>
+
+    <div class="deriv-box">
+      <div class="deriv-head">
+        <span class="deriv-title">3.3 Closed-Form Stationary Equilibrium of ASFT via Lagrange Multipliers</span>
+        <span class="deriv-tag">Eq. (7)–(9)</span>
+      </div>
+      <p>Taking the expectation of ASFT's gradient in Eq. (5) over $y^* \sim p_{\text{data}}(\cdot)$ gives the population objective over distributions $p \in \Delta^{|V|-1}$:</p>
+      <div class="eq-row">
+        <div class="eq-body">$$\Phi_{\text{ASFT}}(p) = \sum_{v \in V} p_{\text{data}}(v)\,p(v) - \lambda \sum_{v \in V} p_{\text{base}}(v)\log\frac{p_{\text{base}}(v)}{p(v)}.$$</div>
+        <div class="eq-num">(7)</div>
+      </div>
+      <p>Since $-\lambda D_{\text{KL}}(p_{\text{base}} \| p)$ is strictly concave in $p$ and diverges to $-\infty$ whenever $p(v) \to 0$ (for $p_{\text{base}}(v)&gt;0$), $\Phi_{\text{ASFT}}$ has a unique interior global maximizer. Forming the Lagrangian with the normalization constraint $\sum_{v \in V} p(v) = 1$ (dropping constants independent of $p$):</p>
+      <div class="eq-row">
+        <div class="eq-body">$$\mathcal{J}(p, \mu) = \sum_{v \in V} p_{\text{data}}(v)\,p(v) + \lambda \sum_{v \in V} p_{\text{base}}(v)\log p(v) - \mu\!\left(\sum_{v \in V} p(v) - 1\right).$$</div>
+        <div class="eq-num">(8)</div>
+      </div>
+      <p>Setting $\frac{\partial \mathcal{J}}{\partial p(v)} = 0$ for every token $v \in V$ yields the closed-form stationary distribution:</p>
+      <div class="eq-row">
+        <div class="eq-body">$$\left.\frac{\partial \mathcal{J}}{\partial p(v)}\right|_{p=p^*} = p_{\text{data}}(v) + \frac{\lambda\,p_{\text{base}}(v)}{p^*(v)} - \mu = 0 \;\Longrightarrow\; p^*(v) = \frac{\lambda\,p_{\text{base}}(v)}{\mu - p_{\text{data}}(v)},$$</div>
+        <div class="eq-num">(9)</div>
+      </div>
+      <p>where the unique scalar multiplier $\mu &gt; \max_{v \in V} p_{\text{data}}(v)$ is determined by <span style="white-space:nowrap;">$\sum_{v \in V} p^*(v) = 1$.</span> Three properties follow directly from Eqs. (5) and (9):</p>
+      <ul class="deriv-list">
+        <li><strong>Controlled super-SFT sharpening:</strong> Because $\frac{1}{\mu - p_{\text{data}}(v)}$ is strictly increasing and convex in $p_{\text{data}}(v)$, high-frequency consistent tokens are amplified relative to $p_{\text{base}}$ (and sharpened beyond SFT when $\lambda$ is small), improving deterministic reasoning accuracy.</li>
+        <li><strong>Strict OOD floor:</strong> For any token absent from the training data ($p_{\text{data}}(v)=0$) but supported by the base model, $p^*(v) = \frac{\lambda}{\mu}p_{\text{base}}(v) &gt; 0$—preserving base knowledge and policy entropy rather than collapsing to $0$.</li>
+        <li><strong>Automatic noise filtering:</strong> When an individual training label is noisy or unsupported ($p_\theta(y^*) \ll \lambda$), the per-step mixing weight $\alpha = \frac{p_\theta(y^*)}{p_\theta(y^*)+\lambda} \to 0$ in Eq. (5), preventing low-probability targets from corrupting pretrained representations.</li>
+      </ul>
+    </div>
+
+    <div class="deriv-box">
+      <div class="deriv-head">
+        <span class="deriv-title">3.4 Exact Equivalence to Sampling-Free KL-Regularized RL</span>
+        <span class="deriv-tag">Eq. (10)</span>
+      </div>
+      <p>Consider a token-level, Forward-KL-regularized RL objective with binary verification reward $R(y) = \mathbb{I}[y = y^*]$: $\max_{\theta}\; \mathbb{E}_{y \sim p_\theta}\!\big[\mathbb{I}[y = y^*]\big] - \lambda\,D_{\text{KL}}\!\big(p_{\text{base}} \,\|\, p_\theta\big)$. Because $R(y)$ is an indicator on the known target token $y^*$, the expectation and its policy gradient evaluate analytically without Monte Carlo rollouts:</p>
+      <div class="eq-row">
+        <div class="eq-body">$$\begin{aligned}
+\mathbb{E}_{y \sim p_\theta}\!\big[\mathbb{I}[y = y^*]\big] &= p_\theta(y^*), \\[4pt]
+\nabla_\theta \mathbb{E}_{y \sim p_\theta}\!\big[\mathbb{I}[y = y^*]\big] &= \nabla_\theta p_\theta(y^*) \\[4pt]
+&= \operatorname{sg}\!\big(p_\theta(y^*)\big)\,\nabla_\theta \log p_\theta(y^*) = -\nabla_\theta \mathcal{L}_{\text{DFT}}.
+\end{aligned}$$</div>
+        <div class="eq-num">(10)</div>
+      </div>
+      <p>Substituting Eq. (10) back into the KL-regularized RL objective recovers <strong>ASFT verbatim</strong>—whereas dropping the KL regularizer ($\lambda \to 0$) recovers pure <strong>DFT</strong>, explaining why DFT exhibits unregularized policy-gradient mode collapse and why ASFT matches online RL generalization at SFT-level compute.</p>
+    </div>
+
+    <h2>4. Real Dynamics on Qwen3-0.6B</h2>
+
+    <p>To verify this directly on a real model, we first freeze the backbone of <code>Qwen3-0.6B</code> and train the full 151,936-vocabulary LM head on MedMCQA (150 steps, AdamW), adding a <strong>Uniform-Scale SFT</strong> control ($-\operatorname{sg}(\bar{p}_*)\log p_{y^*}$) that matches DFT's global gradient shrinkage without per-sample reweighting.</p>
+
+    <figure>
+      <img src="asft_qwen3_06b_dynamics.png" alt="Frozen-backbone Qwen3-0.6B training dynamics">
+      <figcaption><strong>Figure 1 · Isolating output-layer dynamics (Qwen3-0.6B, 150 steps, MedMCQA → MMLU-Medical).</strong> Uniform-Scale SFT overlaps SFT pixel-for-pixel (KL 0.62 vs. 0.61), proving drift comes from per-sample reweighting rather than global scaling. DFT's raw gradient is only 0.07–0.36× SFT, yet its KL reaches 2.05× (1.25 nats), Top1–Top2 logit margin inflates to 1.60× (base cosine drops to 0.635), entropy falls 55%, and OOD accuracy drops −8.5 pts. ASFT bounds margin growth to 1.14× and keeps base cosine highest at 0.911.</figcaption>
+    </figure>
+
+    <p>Unfreezing all parameters of <code>Qwen3-0.6B</code> on 3,200 full MedMCQA explanations (200 steps, <code>lr=2e-5</code>) exposes both failure modes side by side: DFT polarizes the distribution into two extremes within 20 steps, while SFT and <code>SFT + KL</code> corrupt pretrained representations under noisy gradients.</p>
+
+    <figure>
+      <img src="asft_qwen3_06b_fullparam_dynamics.png" alt="Full-parameter Qwen3-0.6B training dynamics">
+      <figcaption><strong>Figure 2 · Full-parameter Qwen3-0.6B dynamics (200 steps, MedMCQA explanations → MMLU-Medical).</strong> DFT pushes 44.0% of target tokens above $p&gt;0.90$ while crushing 39.8% below $p&lt;0.01$ (KL 3.88, entropy 0.40, OOD 23.8%). SFT and SFT+KL suffer representation corruption (OOD 20.7% / 23.1%). ASFT ($\lambda=0.05$) locks KL flat at 0.45 and is the only method improving both ID (34.9%, peak 36.0%) and OOD (40.3%, peak 41.0%) above the 36.9% base model.</figcaption>
+    </figure>
+
+    <h2>5. Paper Results &amp; Adoption</h2>
+
+    <div class="metrics-strip">
+      <div class="m-card">
+        <div class="m-num">~3% Compute</div>
+        <div class="m-desc">Matches online RL (DAPO 42.3 vs. ASFT 42.0 on Medical QA) with zero rollouts; <code>ASFT + DAPO</code> reaches 44.1.</div>
+      </div>
+      <div class="m-card">
+        <div class="m-num">+17.9 / +10.7</div>
+        <div class="m-desc">Average gains over base on 5 math benchmarks (100k) and 3 medical benchmarks (10k), plus #1 on HumanEval/MBPP.</div>
+      </div>
+      <div class="m-card">
+        <div class="m-num">744B MoE &amp; OSS</div>
+        <div class="m-desc">Adopted by <a href="https://arxiv.org/abs/2608.16620" target="_blank" rel="noopener">Writer AI</a> (Ref [1]) for <em>Palmyra x6</em> and merged into <a href="https://github.com/hiyouga/LlamaFactory/commit/675ce8c" target="_blank" rel="noopener">LlamaFactory</a> (v0.9.4+).</div>
+      </div>
+    </div>
+
+    <p>Two practical boundaries remain: downweighting by $\operatorname{sg}(p_{y^*})$ assumes non-zero base prior support (so brand-new output schemas need brief SFT warmup or token exemption), and full-parameter ASFT doubles memory by holding a reference model—a gap that offline single-token Monte Carlo anchoring ($-\lambda \log p_\theta(\hat{y})$, $\hat{y}\sim p_{\text{base}}$) can eliminate in expectation.</p>
+
+    <div class="bibtex-wrap" id="citation">
+      <div class="bibtex-head">
+        <span>BibTeX · ICLR 2026</span>
+        <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('bib').innerText); this.textContent='Copied'; setTimeout(()=>this.textContent='Copy', 1500);">Copy</button>
+      </div>
+      <pre class="bibtex" id="bib">@inproceedings{zhu2026asft,
+  title     = {Anchored Supervised Fine-Tuning},
+  author    = {Zhu, He and Su, Junyou and Lai, Peng and Ma, Ren and Zhang, Wenjia and Yang, Linyi and Chen, Guanhua},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2509.23753}
+}</pre>
+    </div>
+  </article>
+
+  <script>
+    // --- 2D Simplex (3-token: A primary 80%, B valid alt 20%, C base OOD 0%) ---
+    const S_BASE = [0.40, 0.40, 0.20];
+    const S_DATA = [0.80, 0.20, 0.00];
+
+    // --- 12-token smooth curve slice ---
+    const V_N = 12;
+    const norm = arr => { const s = arr.reduce((a,b)=>a+b,0); return arr.map(v=>v/s); };
+    const P_BASE = norm([0.10, 0.16, 0.14, 0.11, 0.09, 0.08, 0.07, 0.06, 0.06, 0.05, 0.04, 0.04]);
+    const P_DATA = norm([0.14, 0.42, 0.22, 0.13, 0.09, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00]);
+
+    const QWEN_REAL = {
+      "SFT": [[0,26.7,51.8,21.5,0.0,1.944,36.9],[20,22.0,58.7,19.3,0.363,2.817,21.8],[40,20.9,55.4,23.7,0.606,2.49,20.8],[60,20.5,55.4,24.1,0.64,2.458,19.7],[80,20.2,55.8,24.0,0.677,2.458,19.9],[100,20.2,55.8,24.0,0.684,2.453,19.7],[120,20.2,55.0,24.8,0.735,2.362,21.1],[140,20.1,55.0,24.9,0.739,2.352,20.6],[160,20.1,55.0,24.9,0.741,2.363,20.6],[180,20.1,55.0,24.8,0.74,2.367,20.8],[200,20.1,55.1,24.8,0.739,2.37,20.7]],
+      "SFT+KL": [[0,26.7,51.8,21.5,0.0,1.944,36.9],[20,21.9,58.6,19.5,0.345,2.785,23.1],[40,20.9,56.0,23.1,0.45,2.495,22.3],[60,20.5,55.9,23.6,0.44,2.461,22.8],[80,20.2,56.3,23.5,0.448,2.458,21.5],[100,20.2,56.2,23.6,0.448,2.451,23.0],[120,20.2,55.4,24.4,0.46,2.368,23.1],[140,20.1,55.5,24.4,0.458,2.363,23.4],[160,20.1,55.6,24.3,0.457,2.37,23.0],[180,20.1,55.6,24.3,0.456,2.374,23.0],[200,20.1,55.7,24.2,0.456,2.378,23.1]],
+      "DFT": [[0,26.7,51.8,21.5,0.0,1.944,36.9],[20,38.1,21.9,40.0,2.634,0.57,24.1],[40,37.5,20.6,41.9,2.825,0.512,26.2],[60,38.8,18.3,43.0,3.33,0.445,20.8],[80,39.0,17.6,43.4,3.455,0.424,26.6],[100,39.1,17.2,43.7,3.522,0.418,23.2],[120,39.6,16.4,44.0,3.77,0.402,22.4],[140,39.7,16.3,44.0,3.86,0.398,23.7],[160,39.8,16.1,44.1,3.875,0.395,23.8],[180,39.8,16.1,44.0,3.88,0.395,23.9],[200,39.8,16.1,44.0,3.879,0.395,23.8]],
+      "ASFT": [[0,26.7,51.8,21.5,0.0,1.944,36.9],[20,31.1,33.8,35.1,0.467,0.994,35.6],[40,30.3,33.8,35.9,0.405,1.051,39.4],[60,30.5,32.7,36.8,0.438,1.034,37.0],[80,30.5,32.5,37.0,0.435,1.031,38.2],[100,30.5,32.3,37.3,0.44,1.032,41.0],[120,30.7,31.8,37.5,0.463,1.006,38.7],[140,30.6,32.0,37.5,0.454,1.009,40.7],[160,30.6,32.0,37.3,0.448,1.016,40.3],[180,30.6,32.0,37.4,0.447,1.017,40.3],[200,30.5,32.1,37.3,0.446,1.018,40.3]]
+    };
+
+    let wMode = 'simplex2d', surfMode = 'ASFT', wStep = 0, wLam = 0.20, wPlaying = true;
+    let simplexTraj = {}, curveTraj = {}, asftEq3 = [];
+    let bgContourImg = null;
+
+    function softmaxN(z) {
+      const m = Math.max(...z), ex = z.map(v => Math.exp(v - m));
+      const s = ex.reduce((a, b) => a + b, 0);
+      return ex.map(v => v / s);
+    }
+    function klFwd(p0, p) {
+      return p0.reduce((acc, v, i) => v > 0 ? acc + v * Math.log(v / Math.max(p[i], 1e-12)) : acc, 0);
+    }
+    function ent(p) {
+      return -p.reduce((acc, v) => v > 1e-12 ? acc + v * Math.log(v) : acc, 0);
+    }
+    function solveClosedASFT3(lam) {
+      let lo = Math.max(...S_DATA) + 1e-9, hi = 10.0;
+      for (let i = 0; i < 60; i++) {
+        const mid = 0.5 * (lo + hi);
+        const s = S_BASE.reduce((acc, pb, j) => acc + (lam * pb) / (mid - S_DATA[j]), 0);
+        if (s > 1) lo = mid; else hi = mid;
+      }
+      const mu = 0.5 * (lo + hi);
+      return S_BASE.map((pb, j) => (lam * pb) / (mu - S_DATA[j]));
+    }
+
+    function recomputeAll(lam) {
+      asftEq3 = solveClosedASFT3(lam);
+      // 2D simplex trajectories (with AdamW-like RMS normalization so relative speed matches reality)
+      simplexTraj = {};
+      ['SFT', 'SFT+KL', 'DFT', 'ASFT'].forEach(name => {
+        let z = S_BASE.map(v => Math.log(v));
+        const arr = [];
+        for (let t = 0; t <= 240; t++) {
+          const p = softmaxN(z);
+          arr.push(p);
+          const dot = p.reduce((acc, pv, j) => acc + S_DATA[j] * pv, 0);
+          const pull = [0, 1, 2].map(j => {
+            if (name === 'SFT') return S_DATA[j] - p[j];
+            if (name === 'DFT') return S_DATA[j] * p[j] - dot * p[j];
+            if (name === 'SFT+KL') return (S_DATA[j] - p[j]) + lam * (S_BASE[j] - p[j]);
+            return (S_DATA[j] * p[j] - dot * p[j]) + lam * (S_BASE[j] - p[j]);
+          });
+          z = z.map((zv, j) => zv + 0.24 * pull[j]);
+        }
+        simplexTraj[name] = arr;
+      });
+
+      // 12-token smooth curves
+      curveTraj = {};
+      ['SFT', 'DFT', 'ASFT'].forEach(name => {
+        let z = P_BASE.map(v => Math.log(v));
+        const arr = [];
+        for (let t = 0; t <= 240; t++) {
+          const p = softmaxN(z);
+          arr.push(p);
+          const dot = p.reduce((acc, pv, j) => acc + P_DATA[j] * pv, 0);
+          const pull = z.map((_, j) => {
+            if (name === 'SFT') return P_DATA[j] - p[j];
+            if (name === 'DFT') return P_DATA[j] * p[j] - dot * p[j];
+            return (P_DATA[j] * p[j] - dot * p[j]) + lam * (P_BASE[j] - p[j]);
+          });
+          const rms = Math.sqrt(pull.reduce((a, b) => a + b * b, 0) / V_N) + 1e-6;
+          const lr = name === 'SFT' ? 0.032 : 0.042;
+          z = z.map((zv, j) => zv + lr * (pull[j] / rms));
+        }
+        curveTraj[name] = arr;
+      });
+    }
+
+    // --- 2D Simplex Triangle Geometry & Contour Renderer ---
+    const TRI_A = [260, 44];   // Top: A (Primary 80%)
+    const TRI_B = [62, 386];   // Bottom-left: B (Valid alt 20%)
+    const TRI_C = [458, 386];  // Bottom-right: C (Base OOD 0%)
+
+    function baryToXY(p) {
+      return [
+        p[0] * TRI_A[0] + p[1] * TRI_B[0] + p[2] * TRI_C[0],
+        p[0] * TRI_A[1] + p[1] * TRI_B[1] + p[2] * TRI_C[1]
+      ];
+    }
+    function xyToBary(x, y) {
+      const det = (TRI_B[1] - TRI_C[1]) * (TRI_A[0] - TRI_C[0]) + (TRI_C[0] - TRI_B[0]) * (TRI_A[1] - TRI_C[1]);
+      const l1 = ((TRI_B[1] - TRI_C[1]) * (x - TRI_C[0]) + (TRI_C[0] - TRI_B[0]) * (y - TRI_C[1])) / det;
+      const l2 = ((TRI_C[1] - TRI_A[1]) * (x - TRI_C[0]) + (TRI_A[0] - TRI_C[0]) * (y - TRI_C[1])) / det;
+      const l3 = 1 - l1 - l2;
+      return [l1, l2, l3];
+    }
+
+    function initContourCache(ctx, W, H) {
+      const img = ctx.createImageData(W, H);
+      const data = img.data;
+      const levels = [0.15, 0.35, 0.65, 1.10, 1.80];
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const idx = (y * W + x) * 4;
+          const b = xyToBary(x, y);
+          if (b[0] >= 0 && b[1] >= 0 && b[2] >= 0) {
+            const kl = klFwd(S_BASE, [Math.max(b[0],1e-5), Math.max(b[1],1e-5), Math.max(b[2],1e-5)]);
+            // Soft Distill-like trust-region shading (cool blue near base -> warm cream -> faint rose near boundary)
+            const t = Math.min(1, kl / 2.2);
+            let r = Math.round(237 + t * 18);
+            let g = Math.round(244 - t * 22);
+            let bl = Math.round(255 - t * 34);
+            // Crisp KL contour lines
+            let onContour = false;
+            for (const lv of levels) {
+              if (Math.abs(kl - lv) < 0.016 * (1 + lv * 0.6)) { onContour = true; break; }
+            }
+            if (onContour) { r -= 26; g -= 24; bl -= 18; }
+            data[idx] = r; data[idx+1] = g; data[idx+2] = bl; data[idx+3] = 255;
+          } else {
+            data[idx] = 253; data[idx+1] = 253; data[idx+2] = 251; data[idx+3] = 255;
+          }
+        }
+      }
+      bgContourImg = img;
+    }
+
+    function drawSimplex2D() {
+      const canvas = document.getElementById('simplex-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      if (!bgContourImg) initContourCache(ctx, W, H);
+      ctx.putImageData(bgContourImg, 0, 0);
+
+      // Draw linear DFT iso-lines (0.8*pA + 0.2*pB = const)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(TRI_A[0], TRI_A[1]); ctx.lineTo(TRI_B[0], TRI_B[1]); ctx.lineTo(TRI_C[0], TRI_C[1]); ctx.closePath();
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.24)';
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([4, 4]);
+      for (const c of [0.25, 0.45, 0.65, 0.85]) {
+        const pAC = [c / 0.8, 0, 1 - c / 0.8];
+        const pAB = [(c - 0.2) / 0.6, 1 - (c - 0.2) / 0.6, 0];
+        const pBC = [0, c / 0.2, 1 - c / 0.2];
+        const pts = [];
+        if (pAC[0] >= 0 && pAC[0] <= 1) pts.push(baryToXY(pAC));
+        if (pAB[0] >= 0 && pAB[0] <= 1) pts.push(baryToXY(pAB));
+        if (pBC[1] >= 0 && pBC[1] <= 1) pts.push(baryToXY(pBC));
+        if (pts.length >= 2) {
+          ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Triangle border
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(TRI_A[0], TRI_A[1]); ctx.lineTo(TRI_B[0], TRI_B[1]); ctx.lineTo(TRI_C[0], TRI_C[1]); ctx.closePath();
+      ctx.stroke();
+
+      // Vertex labels
+      ctx.fillStyle = '#111827';
+      ctx.font = '600 12.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('A · Primary Answer (Data 80%)', TRI_A[0], TRI_A[1] - 14);
+      ctx.textAlign = 'left';
+      ctx.fillText('B · Valid Alt (20%)', TRI_B[0] - 32, TRI_B[1] + 22);
+      ctx.textAlign = 'right';
+      ctx.fillText('C · Base OOD (0%)', TRI_C[0] + 32, TRI_C[1] + 22);
+
+      // Edge label: p_C = 0 (OOD forgetting wall)
+      ctx.save();
+      ctx.translate(132, 232);
+      ctx.rotate(-Math.PI / 3);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '500 10.5px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('p(C) = 0  (OOD forgotten)', 0, -10);
+      ctx.restore();
+
+      // Explicit Data Target marker (0.80, 0.20, 0) on the p(C)=0 wall
+      const dataXY = baryToXY(S_DATA);
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(dataXY[0] - 4.5, dataXY[1] - 4.5); ctx.lineTo(dataXY[0] + 4.5, dataXY[1] + 4.5);
+      ctx.moveTo(dataXY[0] + 4.5, dataXY[1] - 4.5); ctx.lineTo(dataXY[0] - 4.5, dataXY[1] + 4.5);
+      ctx.stroke();
+      ctx.fillStyle = '#111827';
+      ctx.font = '600 10.5px JetBrains Mono, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('Data (0.8, 0.2, 0)', dataXY[0] - 10, dataXY[1] + 3);
+
+      // Base marker
+      const baseXY = baryToXY(S_BASE);
+      ctx.fillStyle = '#6b7280';
+      ctx.beginPath(); ctx.arc(baseXY[0], baseXY[1], 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '600 11px JetBrains Mono, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Base (t=0)', baseXY[0] + 9, baseXY[1] + 4);
+
+      // Draw trajectories up to wStep
+      const specs = [
+        { name: 'SFT',    color: '#374151', dash: [5, 3], lw: 2.2 },
+        { name: 'SFT+KL', color: '#7c3aed', dash: [2, 3], lw: 2.0 },
+        { name: 'DFT',    color: '#dc2626', dash: [],     lw: 2.7 },
+        { name: 'ASFT',   color: '#1d4ed8', dash: [],     lw: 3.0 }
+      ];
+      specs.forEach(sp => {
+        const traj = simplexTraj[sp.name];
+        ctx.save();
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = sp.lw;
+        ctx.setLineDash(sp.dash);
+        ctx.beginPath();
+        for (let t = 0; t <= wStep; t++) {
+          const [x, y] = baryToXY(traj[t]);
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Moving dot
+        const [cx, cy] = baryToXY(traj[wStep]);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = sp.color;
+        ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Closed-form ASFT equilibrium ring
+      const [ex, ey] = baryToXY(asftEq3);
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(ex, ey, 8, 0, Math.PI * 2); ctx.stroke();
+
+      // Direct non-overlapping endpoint callout labels with leader lines (when wStep >= 25)
+      if (wStep >= 25) {
+        const drawCallout = (pt, lx, ly, text, color, align) => {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(pt[0], pt[1]); ctx.lineTo(lx + (align === 'left' ? -3 : 3), ly - 3); ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = color;
+          ctx.font = '600 10.5px JetBrains Mono, monospace';
+          ctx.textAlign = align;
+          ctx.fillText(text, lx, ly);
+          ctx.restore();
+        };
+        const dftPt = baryToXY(simplexTraj['DFT'][wStep]);
+        const asftPt = baryToXY(simplexTraj['ASFT'][wStep]);
+        const sftPt = baryToXY(simplexTraj['SFT'][wStep]);
+        const skPt = baryToXY(simplexTraj['SFT+KL'][wStep]);
+        drawCallout(dftPt,  Math.min(W - 88, dftPt[0] + 42),  Math.max(66, dftPt[1] - 2),  'DFT → A',     '#dc2626', 'left');
+        drawCallout(asftPt, Math.min(W - 88, asftPt[0] + 44), Math.max(92, asftPt[1] + 10),'ASFT eq*',     '#1d4ed8', 'left');
+        drawCallout(sftPt,  Math.max(104, sftPt[0] - 32),     sftPt[1] + 18,               'SFT',         '#374151', 'right');
+        drawCallout(skPt,   Math.max(114, skPt[0] - 20),      skPt[1] + 36,                'SFT+KL',      '#7c3aed', 'right');
+      }
+
+      // Contour legend in bottom-right
+      ctx.fillStyle = '#4b5563';
+      ctx.font = '500 10.2px JetBrains Mono, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('blue rings = KL(base ∥ p) · red dashes = DFT linear iso-lines', W - 12, H - 12);
+
+      renderSimplexSide();
+    }
+
+    function renderSimplexSide() {
+      const side = document.getElementById('w-simplex-side');
+      const meta = [
+        { name: 'ASFT',   cls: 'asft-row', color: '#1d4ed8', tag: 'anchored interior eq.' },
+        { name: 'DFT',    cls: 'dft-row',  color: '#dc2626', tag: 'slams into vertex A' },
+        { name: 'SFT',    cls: '',         color: '#374151', tag: 'hits p(C)=0 wall' },
+        { name: 'SFT+KL', cls: '',         color: '#7c3aed', tag: 'diluted primary A' }
+      ];
+      side.innerHTML = meta.map(m => {
+        const p = simplexTraj[m.name][wStep];
+        return `
+          <div class="s-row ${m.cls}">
+            <div class="s-row-top">
+              <span><span class="s-dot" style="background:${m.color};"></span><span class="s-name">${m.name}</span></span>
+              <span class="s-status">${m.tag}</span>
+            </div>
+            <div class="s-vals">
+              <span>A <strong>${(p[0]*100).toFixed(1)}%</strong> · B ${(p[1]*100).toFixed(1)}% · C ${(p[2]*100).toFixed(1)}%</span>
+              <span>KL <strong>${klFwd(S_BASE, p).toFixed(2)}</strong></span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // --- 3 Side-by-Side Equilateral WebGL 3D Loss Landscapes (DFT / SFT / ASFT) ---
+    let plotly3DReady = { DFT: false, SFT: false, ASFT: false };
+    let lastLam3D = '';
+    const EQ3_A = [0.0, 1.0];
+    const EQ3_B = [-0.866, -0.5];
+    const EQ3_C = [0.866, -0.5];
+
+    function baryToEqXY(p) {
+      return [
+        p[0] * EQ3_A[0] + p[1] * EQ3_B[0] + p[2] * EQ3_C[0],
+        p[0] * EQ3_A[1] + p[1] * EQ3_B[1] + p[2] * EQ3_C[1]
+      ];
+    }
+
+    function lossVal3DFor(mode, p) {
+      const pA = Math.max(p[0], 1e-4), pB = Math.max(p[1], 1e-4), pC = Math.max(p[2], 1e-4);
+      if (mode === 'DFT') {
+        const raw = -(S_DATA[0] * p[0] + S_DATA[1] * p[1]); // [-0.8, 0.0]
+        return 0.08 + 0.72 * (raw + 0.8) / 0.8;
+      }
+      if (mode === 'SFT') {
+        const raw = -(S_DATA[0] * Math.log(pA) + S_DATA[1] * Math.log(pB));
+        const minRaw = -(0.8 * Math.log(0.8) + 0.2 * Math.log(0.2));
+        return 0.08 + 0.76 * Math.tanh(Math.max(0, raw - minRaw) * 0.55);
+      }
+      const kl = klFwd(S_BASE, [pA, pB, pC]);
+      const raw = -(S_DATA[0] * p[0] + S_DATA[1] * p[1]) + wLam * kl;
+      const minRaw = -(S_DATA[0] * asftEq3[0] + S_DATA[1] * asftEq3[1]) + wLam * klFwd(S_BASE, asftEq3);
+      return 0.08 + 0.76 * Math.tanh(Math.max(0, raw - minRaw) * 0.98);
+    }
+
+    function buildSingle3DTraces(mode, color, bgColor) {
+      const Nu = 36, Nv = 36;
+      const X = [], Y = [], Z = [];
+      for (let i = 0; i <= Nu; i++) {
+        const u = i / Nu;
+        const rx = [], ry = [], rz = [];
+        for (let j = 0; j <= Nv; j++) {
+          const v = j / Nv;
+          const p = [u * (1 - v), u * v, 1 - u];
+          const [sx, sy] = baryToEqXY(p);
+          rx.push(sx); ry.push(sy); rz.push(lossVal3DFor(mode, p));
+        }
+        X.push(rx); Y.push(ry); Z.push(rz);
+      }
+      const surfaceTrace = {
+        type: 'surface',
+        x: X, y: Y, z: Z,
+        showscale: false,
+        opacity: 0.96,
+        colorscale: [
+          [0.00, '#2563eb'],
+          [0.20, '#60a5fa'],
+          [0.44, '#e0f2fe'],
+          [0.66, '#fde047'],
+          [0.86, '#fb923c'],
+          [1.00, '#dc2626']
+        ],
+        contours: {
+          z: {
+            show: true,
+            color: 'rgba(15, 23, 42, 0.32)',
+            width: 1.5,
+            highlightcolor: color,
+            project: { z: true }
+          }
+        },
+        lighting: { ambient: 0.68, diffuse: 0.82, specular: 0.30, roughness: 0.45, fresnel: 0.18 },
+        hoverinfo: 'skip'
+      };
+
+      // Crisp equilateral base triangle outline on z = 0 + outward-offset vertex labels
+      const floorTrace = {
+        type: 'scatter3d',
+        mode: 'lines',
+        x: [EQ3_A[0], EQ3_B[0], EQ3_C[0], EQ3_A[0]],
+        y: [EQ3_A[1], EQ3_B[1], EQ3_C[1], EQ3_A[1]],
+        z: [0, 0, 0, 0],
+        line: { color: '#94a3b8', width: 2.5 },
+        hoverinfo: 'skip',
+        showlegend: false
+      };
+      const lblTrace = {
+        type: 'scatter3d',
+        mode: 'text',
+        x: [EQ3_A[0], EQ3_B[0] * 0.88, EQ3_C[0] * 0.98],
+        y: [EQ3_A[1] + 0.08, EQ3_B[1] - 0.14, EQ3_C[1] - 0.14],
+        z: [0.88, 0.02, 0.02],
+        text: ['A (80%)', 'B (20%)', 'C (0%)'],
+        textfont: { family: 'Inter, sans-serif', size: 10.5, color: '#1f2937' },
+        hoverinfo: 'skip',
+        showlegend: false
+      };
+
+      // Static target marker (DFT: Vertex A, SFT: Data(0.8,0.2,0), ASFT: Closed-form eq*)
+      const zOff = 0.04;
+      const optP = mode === 'DFT' ? [1, 0, 0] : (mode === 'SFT' ? S_DATA : asftEq3);
+      const [bx, by] = baryToEqXY(S_BASE);
+      const [ox, oy] = baryToEqXY(optP);
+      const anchorTrace = {
+        type: 'scatter3d',
+        mode: 'markers',
+        x: [bx, ox],
+        y: [by, oy],
+        z: [lossVal3DFor(mode, S_BASE) + zOff, lossVal3DFor(mode, optP) + zOff],
+        marker: {
+          size: [5.5, 9],
+          color: ['#4b5563', 'rgba(255,255,255,0.85)'],
+          symbol: ['diamond', 'circle'],
+          line: { color: ['#ffffff', color], width: [2, 3] }
+        },
+        hoverinfo: 'skip',
+        showlegend: false
+      };
+
+      // Own trajectory rolling down its own 3D loss surface
+      const traj = simplexTraj[mode];
+      const tx = [], ty = [], tz = [];
+      for (let t = 0; t <= wStep; t++) {
+        const [sx, sy] = baryToEqXY(traj[t]);
+        tx.push(sx); ty.push(sy); tz.push(lossVal3DFor(mode, traj[t]) + zOff);
+      }
+      const lineTrace = {
+        type: 'scatter3d',
+        mode: 'lines',
+        x: tx, y: ty, z: tz,
+        line: { color: color, width: 7 },
+        hoverinfo: 'skip',
+        showlegend: false
+      };
+      const [hx, hy] = baryToEqXY(traj[wStep]);
+      const headTrace = {
+        type: 'scatter3d',
+        mode: 'markers',
+        x: [hx], y: [hy], z: [lossVal3DFor(mode, traj[wStep]) + zOff + 0.015],
+        marker: { size: 7.5, color: color, line: { color: '#ffffff', width: 2.5 } },
+        hoverinfo: 'skip',
+        showlegend: false
+      };
+      return [surfaceTrace, floorTrace, lblTrace, anchorTrace, lineTrace, headTrace];
+    }
+
+    function make3DLayout(bgColor, mode) {
+      return {
+        margin: { l: 0, r: 0, t: 0, b: 0 },
+        paper_bgcolor: bgColor,
+        plot_bgcolor: bgColor,
+        uirevision: 'asft-eq3d-v5-' + mode,
+        scene: {
+          aspectmode: 'manual',
+          aspectratio: { x: 1.05, y: 1.05, z: 0.72 },
+          camera: { eye: { x: 0.22, y: -1.48, z: 1.32 }, center: { x: 0, y: 0.05, z: -0.04 } },
+          xaxis: { visible: false, range: [-1.10, 1.10] },
+          yaxis: { visible: false, range: [-0.80, 1.25] },
+          zaxis: { visible: false, range: [0, 0.98] }
+        }
+      };
+    }
+
+    function drawSimplex3D() {
+      if (typeof Plotly === 'undefined') return;
+      const lamKey = wLam.toFixed(2);
+      const panels = [
+        { mode: 'DFT',  elId: 'p3d-dft',  mId: 'm3d-dft',  color: '#dc2626', bg: '#fffafa' },
+        { mode: 'SFT',  elId: 'p3d-sft',  mId: 'm3d-sft',  color: '#1f2937', bg: '#fdfdfb' },
+        { mode: 'ASFT', elId: 'p3d-asft', mId: 'm3d-asft', color: '#1d4ed8', bg: '#f8fbff' }
+      ];
+      const zOff = 0.04;
+      panels.forEach(pn => {
+        const el = document.getElementById(pn.elId);
+        if (!el) return;
+        const needFull = !plotly3DReady[pn.mode] || (pn.mode === 'ASFT' && lamKey !== lastLam3D);
+        if (needFull) {
+          Plotly.react(el, buildSingle3DTraces(pn.mode, pn.color, pn.bg), make3DLayout(pn.bg, pn.mode), { displayModeBar: false, responsive: true });
+          plotly3DReady[pn.mode] = true;
+        } else {
+          const traj = simplexTraj[pn.mode];
+          const tx = [], ty = [], tz = [];
+          for (let t = 0; t <= wStep; t++) {
+            const [sx, sy] = baryToEqXY(traj[t]);
+            tx.push(sx); ty.push(sy); tz.push(lossVal3DFor(pn.mode, traj[t]) + zOff);
+          }
+          const [hx, hy] = baryToEqXY(traj[wStep]);
+          const hz = lossVal3DFor(pn.mode, traj[wStep]) + zOff + 0.015;
+          Plotly.restyle(el, { x: [tx, [hx]], y: [ty, [hy]], z: [tz, [hz]] }, [4, 5]);
+        }
+        const p = simplexTraj[pn.mode][wStep];
+        const mEl = document.getElementById(pn.mId);
+        if (mEl) {
+          mEl.innerHTML = `<span>A <strong>${(p[0]*100).toFixed(1)}%</strong></span><span>C <strong>${(p[2]*100).toFixed(1)}%</strong></span><span>KL <strong>${klFwd(S_BASE, p).toFixed(2)}</strong></span>`;
+        }
+      });
+      lastLam3D = lamKey;
+    }
+
+    function smoothPath(pts) {
+      if (pts.length < 2) return '';
+      let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+        const cp1y = Math.min(132, Math.max(8, p1[1] + (p2[1] - p0[1]) / 6));
+        const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const cp2y = Math.min(132, Math.max(8, p2[1] - (p3[1] - p1[1]) / 6));
+        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function buildCurveSVG(p, color, fillRgba) {
+      const W = 260, H = 148, padL = 10, padR = 10, padT = 12, padB = 18;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const toPts = arr => arr.map((v, i) => [padL + (i / (V_N - 1)) * plotW, padT + (1 - Math.min(v, 0.98) / 0.98) * plotH]);
+      const basePts = toPts(P_BASE), dataPts = toPts(P_DATA), modPts = toPts(p);
+      const modLine = smoothPath(modPts);
+      const modArea = `${modLine} L ${(padL + plotW).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${padL.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+      const peakX = modPts[1][0], peakY = modPts[1][1];
+      return `
+        <svg class="curve-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+          <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="#e5e7eb" stroke-width="1"/>
+          <path d="${smoothPath(basePts)}" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <path d="${smoothPath(dataPts)}" fill="none" stroke="#374151" stroke-width="1.5" stroke-dasharray="2 3"/>
+          <path d="${modArea}" fill="${fillRgba}"/>
+          <path d="${modLine}" fill="none" stroke="${color}" stroke-width="2.4"/>
+          <circle cx="${peakX.toFixed(1)}" cy="${peakY.toFixed(1)}" r="3.4" fill="${color}"/>
+          <text x="${(peakX + 7).toFixed(1)}" y="${Math.max(14, peakY + 3).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="${color}">peak ${(p[1]*100).toFixed(0)}%</text>
+          <text x="${padL + 2}" y="${H - 3}" font-family="Inter, sans-serif" font-size="9.5" fill="#9ca3af">in-domain tokens</text>
+          <text x="${W - padR - 58}" y="${H - 3}" font-family="Inter, sans-serif" font-size="9.5" fill="#9ca3af">base OOD tail</text>
+        </svg>`;
+    }
+
+    function renderWidget() {
+      const host2d = document.getElementById('w-simplex-host');
+      const host3d = document.getElementById('w-3d-host');
+      const grid = document.getElementById('w-grid');
+      const cap = document.getElementById('w-cap');
+      const leg = document.getElementById('w-legend');
+      document.getElementById('w-step-val').textContent = wStep;
+      document.getElementById('w-lam-val').textContent = wLam.toFixed(2);
+
+      if (wMode === 'simplex3d') {
+        host2d.style.display = 'none';
+        if (host3d) host3d.style.display = 'block';
+        grid.style.display = 'none';
+        leg.style.display = 'none';
+        drawSimplex3D();
+        cap.innerHTML = '<strong>Side-by-Side 3D Loss Landscapes over the Equilateral Simplex ($p_A+p_B+p_C=1$).</strong> <strong>DFT</strong> is a flat linear ramp sloping directly into Vertex A (zero-entropy collapse); <strong>SFT</strong> forms a valley whose minimum lies on the $p(C)=0$ OOD forgetting boundary; <strong>ASFT</strong> raises Forward-KL walls along all three edges, trapping the trajectory at the unique interior minimum $\\star$. Drag any surface to rotate in 3D.';
+      } else if (wMode === 'simplex2d') {
+        host2d.style.display = 'block';
+        if (host3d) host3d.style.display = 'none';
+        grid.style.display = 'none';
+        leg.style.display = 'none';
+        drawSimplex2D();
+        cap.innerHTML = '<strong>2D Probability Simplex ($p_A + p_B + p_C = 1$).</strong> Shaded rings show Forward KL trust-region contours around Base $(0.40, 0.40, 0.20)$; red dashes show DFT\'s linear iso-lines climbing to vertex A. Watch <strong>DFT</strong> blow straight through every KL ring into corner A, <strong>SFT</strong> chase <code>Data (0.8, 0.2, 0)</code> onto the $p(C)=0$ forgetting wall, and <strong>ASFT</strong> curve above SFT then lock onto the interior equilibrium ring (blue circle). Drag $\\lambda$ to steer the trust region.';
+      } else if (wMode === 'curve') {
+        host2d.style.display = 'none';
+        if (host3d) host3d.style.display = 'none';
+        grid.style.display = 'grid';
+        grid.classList.remove('cols-4');
+        leg.style.display = 'flex';
+        const cards = [
+          { name: 'SFT', tag: 'implicit balance', loss: '-log p(y*)', cls: '', color: '#374151', fill: 'rgba(55,65,81,0.10)' },
+          { name: 'DFT', tag: 'unbounded spike', loss: '-sg(p) log p(y*)', cls: 'dft-card', color: '#dc2626', fill: 'rgba(220,38,38,0.12)' },
+          { name: 'ASFT', tag: 'anchored sharpening', loss: 'DFT + λ KL(p_base ∥ p)', cls: 'asft-card', color: '#1d4ed8', fill: 'rgba(29,78,216,0.13)' }
+        ];
+        grid.innerHTML = cards.map(c => {
+          const p = curveTraj[c.name][wStep];
+          const tailMass = p.slice(5).reduce((a,b)=>a+b,0) * 100;
+          return `
+            <div class="dist-card ${c.cls}">
+              <div class="dc-head"><span class="dc-name">${c.name}</span><span class="dc-tag">${c.tag}</span></div>
+              <div class="dc-loss">${c.loss}</div>
+              ${buildCurveSVG(p, c.color, c.fill)}
+              <div class="dc-metrics"><span>KL <strong>${klFwd(P_BASE, p).toFixed(2)}</strong></span><span>H <strong>${ent(p).toFixed(2)}</strong></span><span>Tail <strong>${tailMass.toFixed(1)}%</strong></span></div>
+            </div>`;
+        }).join('');
+        cap.innerHTML = '<strong>12-token vocabulary slice:</strong> SFT converges to the dotted data curve (low-$p$ tokens keep pulling up, preventing a needle spike, while the OOD tail drops to 0%). DFT removes that counterbalance, driving the peak toward 100%. ASFT sharpens the peak cleanly above SFT while preserving the base tail.';
+      } else {
+        host2d.style.display = 'none';
+        if (host3d) host3d.style.display = 'none';
+        grid.style.display = 'grid';
+        grid.classList.add('cols-4');
+        leg.style.display = 'none';
+        const idx = Math.round(wStep / 20);
+        const cards = [
+          { name: 'SFT', tag: 'noisy drift', cls: '', colors: ['#9ca3af','#4b5563','#374151'] },
+          { name: 'SFT+KL', tag: 'λ = 0.05', cls: '', colors: ['#c4b5fd','#8b5cf6','#6d28d9'] },
+          { name: 'DFT', tag: 'two-pole', cls: 'dft-card', colors: ['#ef4444','#fca5a5','#b91c1c'] },
+          { name: 'ASFT', tag: 'λ = 0.05', cls: 'asft-card', colors: ['#93c5fd','#3b82f6','#1d4ed8'] }
+        ];
+        grid.innerHTML = cards.map(c => {
+          const row = QWEN_REAL[c.name][idx];
+          const bars = [row[1], row[2], row[3]].map((val, i) => `
+            <div class="bar-col">
+              <div class="bar-val">${val.toFixed(1)}%</div>
+              <div class="bar-fill" style="height:${Math.min(100, val*1.45)}%; background:${c.colors[i]};"></div>
+            </div>`).join('');
+          return `
+            <div class="dist-card ${c.cls}">
+              <div class="dc-head"><span class="dc-name">${c.name}</span><span class="dc-tag">${c.tag}</span></div>
+              <div class="bar-chart">${bars}</div>
+              <div class="bar-lbls"><span>&lt;0.01</span><span>mid</span><span>&gt;0.90</span></div>
+              <div class="dc-metrics"><span>KL <strong>${row[4].toFixed(2)}</strong></span><span>OOD <strong>${row[6].toFixed(1)}%</strong></span></div>
+            </div>`;
+        }).join('');
+        cap.innerHTML = 'Real <strong>Qwen3-0.6B</strong> full-parameter token probabilities on 256 held-out MedMCQA explanations (NVIDIA H20-3e). DFT hollows out the middle band (51.8% → 16.1%) within 20 steps.';
+      }
+      if (window.renderMathInElement) {
+        renderMathInElement(cap, {delimiters:[{left:'$',right:'$',display:false}],throwOnError:false});
+      }
+    }
+
+    function setWidgetMode(mode) {
+      wMode = mode;
+      document.querySelectorAll('.w-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+      const slider = document.getElementById('w-step');
+      const lamGrp = document.getElementById('w-lam-group');
+      if (mode === 'qwen') {
+        slider.max = 200; slider.step = 20; wStep = 0; slider.value = 0; lamGrp.style.display = 'none';
+      } else {
+        slider.max = 240; slider.step = 1; wStep = 0; slider.value = 0; lamGrp.style.display = 'flex';
+      }
+      renderWidget();
+    }
+    function onStepInput(val) {
+      wPlaying = false; document.getElementById('w-play').textContent = 'Play'; wStep = Number(val); renderWidget();
+    }
+    function onLamInput(val) {
+      wLam = Number(val); recomputeAll(wLam); renderWidget();
+    }
+    function togglePlay() {
+      wPlaying = !wPlaying; document.getElementById('w-play').textContent = wPlaying ? 'Pause' : 'Play';
+    }
+    function tick() {
+      if (wPlaying) {
+        wStep = wMode === 'qwen' ? (wStep >= 200 ? 0 : wStep + 20) : (wStep >= 240 ? 0 : wStep + (wMode === 'simplex3d' ? 3 : 2));
+        document.getElementById('w-step').value = wStep;
+        renderWidget();
+      }
+      setTimeout(tick, wMode === 'qwen' ? 550 : (wMode === 'simplex3d' ? 110 : 70));
+    }
+
+    function setSurfMode(surf) {
+      surfMode = surf;
+      document.querySelectorAll('.surf-btn').forEach(b => b.classList.toggle('active', b.dataset.surf === surf));
+      renderWidget();
+    }
+
+    recomputeAll(wLam);
+    renderWidget();
+    tick();
+  </script>
+</body>
+</html>
