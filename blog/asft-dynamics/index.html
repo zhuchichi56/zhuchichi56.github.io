@@ -3,7 +3,60 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Why Smaller Gradients Drift Faster: DFT vs. ASFT in 3 Minutes</title>
+  <title>Why Smaller Gradients Drift Faster: DFT vs. ASFT in 3 Minutes | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="Why Dynamic Fine-Tuning (DFT) suffers from distributional drift despite smaller gradients, and how Anchored Supervised Fine-Tuning (ASFT, ICLR 2026) fixes it with lightweight KL anchoring. Includes interactive 2D/3D simplex trajectories, closed-form derivations, and controlled Qwen3-0.6B and Qwen3-4B math vs. biomedical experiments.">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/asft-dynamics/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="Why Smaller Gradients Drift Faster: DFT vs. ASFT in 3 Minutes">
+  <meta property="og:description" content="Interactive logit-space analysis and Qwen3 experiments explaining why DFT drifts and how Anchored Supervised Fine-Tuning (ASFT, ICLR 2026) stabilizes post-training.">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/asft-dynamics/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/blog/asft-dynamics/asft_qwen3_06b_dynamics.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Why Smaller Gradients Drift Faster: DFT vs. ASFT in 3 Minutes">
+  <meta name="twitter:description" content="Interactive 2D/3D simplex trajectories and real Qwen3 dynamics explaining DFT drift and ASFT (ICLR 2026) KL anchoring.">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/blog/asft-dynamics/asft_qwen3_06b_dynamics.png">
+  <meta name="citation_title" content="Anchored Supervised Fine-Tuning">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Junyou Su">
+  <meta name="citation_author" content="Peng Lai">
+  <meta name="citation_author" content="Ren Ma">
+  <meta name="citation_author" content="Wenjia Zhang">
+  <meta name="citation_author" content="Linyi Yang">
+  <meta name="citation_author" content="Guanhua Chen">
+  <meta name="citation_publication_date" content="2026">
+  <meta name="citation_conference_title" content="International Conference on Learning Representations (ICLR 2026)">
+  <meta name="citation_arxiv_id" content="2509.23753">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Why Smaller Gradients Drift Faster: DFT vs. ASFT in 3 Minutes",
+    "description": "Interactive 2D/3D probability-simplex trajectories, closed-form equilibrium derivations, and controlled Qwen3-0.6B/4B experiments explaining why Dynamic Fine-Tuning (DFT) drifts and how Anchored Supervised Fine-Tuning (ASFT, ICLR 2026) stabilizes LLM post-training.",
+    "url": "https://zhuchichi56.github.io/blog/asft-dynamics/",
+    "image": "https://zhuchichi56.github.io/blog/asft-dynamics/asft_qwen3_06b_dynamics.png",
+    "author": {
+      "@type": "Person",
+      "name": "He Zhu",
+      "alternateName": "朱赫",
+      "url": "https://zhuchichi56.github.io/"
+    },
+    "about": {
+      "@type": "ScholarlyArticle",
+      "name": "Anchored Supervised Fine-Tuning",
+      "alternateName": "ASFT",
+      "url": "https://arxiv.org/abs/2509.23753",
+      "sameAs": [
+        "https://openreview.net/forum?id=PORko7QT64",
+        "https://huggingface.co/papers/2509.23753",
+        "https://github.com/zhuchichi56/ASFT"
+      ]
+    },
+    "keywords": ["ASFT", "Anchored Supervised Fine-Tuning", "Dynamic Fine-Tuning", "DFT", "LLM Post-Training", "KL Regularization", "Distributional Drift", "ICLR 2026"]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">

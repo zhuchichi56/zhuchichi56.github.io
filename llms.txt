@@ -1,0 +1,39 @@
+# He Zhu (朱赫)
+
+> M.Sc. student at Peking University (advised by Prof. Wenjia Zhang and Prof. Guanhua Chen) and Researcher (Top Talent Program) at Meituan LongCat. Formerly Research Intern at Microsoft Research Asia (GenAI Group, mentored by Dr. Li Dong) and Shanghai AI Laboratory (OpenData Lab). Area Chair for EMNLP 2026. Research focuses on LLM post-training, continual learning, data synthesis/selection, and agent harnesses.
+
+- Homepage: https://zhuchichi56.github.io/
+- Google Scholar: https://scholar.google.com/citations?user=6QRu5DEAAAAJ&hl=en
+- GitHub: https://github.com/zhuchichi56
+- CV (English): https://zhuchichi56.github.io/cv.pdf
+
+## Flagship Research Works
+
+- [Anchored Supervised Fine-Tuning (ASFT)](https://arxiv.org/abs/2509.23753) (ICLR 2026): Pairs Dynamic Fine-Tuning (DFT) token-probability reweighting with a lightweight KL anchor to the base model to prevent distributional drift while preserving tight RL lower bounds. On LLaMA-2-7B medical benchmarks (10k), ASFT reaches 42.03 avg vs. 33.37 SFT and 29.19 DFT, matching DAPO (42.25) in 0.65h vs. 21.60h (33x faster) with 88 GB vs. 488 GB memory; ASFT + DAPO reaches 44.10 vs. 40.24 for SFT + DAPO. On Qwen2.5-7B math (10k), ASFT reaches 28.75 avg vs. 16.73 SFT. Adopted at scale in Writer's 744B MoE model [Palmyra x6](https://arxiv.org/abs/2608.16620) and natively integrated into [LLaMA-Factory](https://github.com/hiyouga/LlamaFactory/commit/675ce8cc7f70a65de403ccfd05195ca3ea6f3bd4) and `verl` (FSDP2).
+  - OpenReview: https://openreview.net/forum?id=PORko7QT64
+  - Hugging Face Paper: https://huggingface.co/papers/2509.23753
+  - Code: https://github.com/zhuchichi56/ASFT
+  - Dataset: https://huggingface.co/datasets/chichi56/ASFT
+  - Interactive Analysis Blog: https://zhuchichi56.github.io/blog/asft-dynamics/
+- [LongCat-DeepResearch Technical Report](https://arxiv.org/abs/2609.36071) (Meituan LongCat Team, 2026): Open-source multi-agent deep research harness centered on an executable ResearchSpec, combining multi-perspective planning (planners, judge, critic, reviser), independent section-scoped research and writing, and global-to-local report revision. Paired with a LongCat-2.0-based model enhanced for deep research, the complete system scores 55.25 on DeepResearchBench, 51.35 on DeepResearchBench II, and 79.83 on ResearchRubrics; deployed in production on [longcat.ai](https://longcat.ai/).
+  - Project Page: https://meituan-longcat.github.io/LongCat-DeepResearch/
+  - Hugging Face Paper: https://huggingface.co/papers/2609.36071
+  - Code: https://github.com/meituan-longcat/LongCat-DeepResearch
+  - Product: https://longcat.ai/
+
+## Other First-Author & Co-First-Author Papers
+
+- [InstructDiff: Domain-Adaptive Data Selection via Differential Entropy for Efficient LLM Fine-Tuning](https://arxiv.org/abs/2601.23006) (ACL 2026 Main): Model-aware domain-adaptive SFT data selection using predictive differential entropy between a base model and a calibrated reference model, achieving gains over full training using 10-20% data. Code: https://github.com/zhuchichi56/Instruct-diff
+- [AlignDiff: Exploiting Model-Intrinsic Information for Better Data Selection](https://arxiv.org/abs/2609.05899) (EMNLP 2026 Findings): Preference data filtering driven by model-intrinsic signals to mitigate noise and distribution shifts in LLM alignment.
+- [PlanGPT: Enhancing Urban Planning with a Tailored Language Model](https://arxiv.org/abs/2402.19273) (ACL Industry 2025 Oral): First systematic LLM suite for urban planning covering data, models, benchmarks, and real-world workflows. Project Page: https://plangpt.github.io/
+- [PlanGPT-VL: Vision-Language Model for Urban Planning Maps](https://arxiv.org/abs/2505.14481) (EMNLP Industry 2025): Domain-specific VLM for urban planning map interpretation with PlanAnno-V (10K+ dataset) and Critical Point Thinking (CPT). Code: https://github.com/zhuchichi56/PlanGPT-VL
+- [FANNO: Augmenting High-Quality Instruction Data with Open-Sourced LLMs Only](https://aclanthology.org/2025.findings-acl.906/) (ACL Findings 2025): Synthesizes instruction tuning datasets using open-source LLMs only, without human seed data or proprietary teachers. Code: https://github.com/sustech-nlp/FANNO
+- [Tag-Instruct: Controlled Instruction Complexity Enhancement](https://aclanthology.org/2025.findings-acl.911/) (ACL Findings 2025): Enhances instruction complexity via structured semantic tag compression and controlled difficulty augmentation. Code: https://github.com/sustech-nlp/Tag-Instruct
+- [Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems (RouterXBench)](https://arxiv.org/abs/2602.11877) (2026): Evaluation benchmark for LLM routers measuring cross-domain robustness, AUROC, recovery rate, and call-rate regimes (LPM/MPM/HCR). Code: https://github.com/zhuchichi56/RouterXBench
+- [PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models](https://arxiv.org/abs/2606.05744) (2026): Text (PlanBench / PlanBench-EN, 405 items each) and vision (PlanBench-V, 1,567 items) urban planning benchmark. Code: https://github.com/zhuchichi56/PlanBench | Dataset: https://huggingface.co/datasets/chichi56/PlanBench
+- [Personalized Individual Trajectory Prediction via Meta-Learning](https://dl.acm.org/doi/abs/10.1145/3557915.3565536) (ACM SIGSPATIAL 2022 Oral): Meta-learning framework for fast adaptation of personalized human mobility prediction from sparse trajectories.
+
+## Research Blogs & Technical Notes
+
+- [Why Smaller Gradients Drift Faster: Understanding DFT and ASFT](https://zhuchichi56.github.io/blog/asft-dynamics/): Interactive 2D/3D probability-simplex trajectories, logit-space and closed-form equilibrium derivations explaining why Dynamic Fine-Tuning drifts and how ASFT KL anchoring stabilizes training, with Qwen3-0.6B and Qwen3-4B controlled experiments.
+- [Introduction to RUA (Part I): Training a 4B Vision-Language Robot-Use Agent with Reinforcement Learning](https://zhuchichi56.github.io/blog/intro-to-rua-part-1/): Primary-artifact note on training Qwen3.5-4B as a vision-language Robot-Use Agent with Mastery-Anchored Dynamic Filtering across 12,000 LIBERO and LIBERO-Pro episodes.
