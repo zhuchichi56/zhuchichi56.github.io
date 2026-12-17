@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlanGPT-VL: Enhancing Urban Planning with Domain-Specific Vision-Language Models | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="PlanGPT-VL (EMNLP Industry 2025) is a domain-specific VLM for urban planning maps using PlanAnno-V synthesis, Critical Point Thinking (CPT), and frozen-vision SFT. PlanGPT-VL-7B scores 1.566 on PlanBench-V (+72.1% over Qwen2-VL-7B, surpassing GPT-4o at 1.342).">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/plangpt-vl/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="PlanGPT-VL: Enhancing Urban Planning with Domain-Specific Vision-Language Models">
+  <meta property="og:description" content="EMNLP Industry 2025. PlanAnno-V synthesis, Critical Point Thinking (CPT), and frozen-vision SFT lift a 7B VLM to 1.566 on PlanBench-V, surpassing GPT-4o (1.342) and Qwen2.5-VL-72B-AWQ (1.288).">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/plangpt-vl/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/assets/papers/plangpt-vl.jpg">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PlanGPT-VL: Enhancing Urban Planning with Domain-Specific Vision-Language Models">
+  <meta name="twitter:description" content="EMNLP Industry 2025. First domain-specific VLM for urban planning map interpretation with PlanAnno-V and Critical Point Thinking.">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/assets/papers/plangpt-vl.jpg">
+
+  <meta name="citation_title" content="PlanGPT-VL: Enhancing Urban Planning with Domain-Specific Vision-Language Models">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Junyou Su">
+  <meta name="citation_author" content="Minxin Chen">
+  <meta name="citation_author" content="Wen Wang">
+  <meta name="citation_author" content="Yijie Deng">
+  <meta name="citation_author" content="Guanhua Chen">
+  <meta name="citation_author" content="Wenjia Zhang">
+  <meta name="citation_publication_date" content="2025/11">
+  <meta name="citation_conference_title" content="Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing: Industry Track">
+  <meta name="citation_firstpage" content="2461">
+  <meta name="citation_lastpage" content="2483">
+  <meta name="citation_doi" content="10.18653/v1/2025.emnlp-industry.169">
+  <meta name="citation_arxiv_id" content="2505.14481">
+  <meta name="citation_pdf_url" content="https://aclanthology.org/2025.emnlp-industry.169.pdf">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ScholarlyArticle",
+        "@id": "https://aclanthology.org/2025.emnlp-industry.169/",
+        "name": "PlanGPT-VL: Enhancing Urban Planning with Domain-Specific Vision-Language Models",
+        "headline": "PlanGPT-VL: Enhancing Urban Planning with Domain-Specific Vision-Language Models",
+        "alternateName": "PlanGPT-VL",
+        "url": "https://aclanthology.org/2025.emnlp-industry.169/",
+        "sameAs": [
+          "https://arxiv.org/abs/2505.14481",
+          "https://github.com/zhuchichi56/PlanGPT-VL",
+          "https://plangpt.github.io/"
+        ],
+        "identifier": [
+          "10.18653/v1/2025.emnlp-industry.169",
+          "arXiv:2505.14481"
+        ],
+        "datePublished": "2025-11",
+        "pageStart": "2461",
+        "pageEnd": "2483",
+        "isPartOf": {
+          "@type": "Event",
+          "name": "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing: Industry Track"
+        },
+        "author": [
+          { "@id": "https://zhuchichi56.github.io/#person" },
+          { "@type": "Person", "name": "Junyou Su" },
+          { "@type": "Person", "name": "Minxin Chen" },
+          { "@type": "Person", "name": "Wen Wang" },
+          { "@type": "Person", "name": "Yijie Deng" },
+          { "@type": "Person", "name": "Guanhua Chen" },
+          { "@type": "Person", "name": "Wenjia Zhang" }
+        ],
+        "description": "The first domain-specific Vision-Language Model tailored for urban planning map interpretation, introducing PlanAnno-V, Critical Point Thinking (CPT), and PlanBench-V evaluation."
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://zhuchichi56.github.io/blog/plangpt-vl/",
+        "headline": "PlanGPT-VL: Enhancing Urban Planning with Domain-Specific Vision-Language Models",
+        "description": "Technical overview of PlanGPT-VL (EMNLP Industry 2025): PlanAnno-V visual QA synthesis, Critical Point Thinking (CPT) Generate-Verify-Revise hallucination reduction, and complete PlanBench-V evaluation and ablation tables.",
+        "url": "https://zhuchichi56.github.io/blog/plangpt-vl/",
+        "image": "https://zhuchichi56.github.io/assets/papers/plangpt-vl.jpg",
+        "datePublished": "2025-11",
+        "inLanguage": "en",
+        "author": { "@id": "https://zhuchichi56.github.io/#person" },
+        "about": { "@id": "https://aclanthology.org/2025.emnlp-industry.169/" },
+        "keywords": [
+          "PlanGPT-VL",
+          "PlanAnno-V",
+          "Critical Point Thinking",
+          "PlanBench-V",
+          "Urban Planning VLM",
+          "Vision-Language Models",
+          "EMNLP Industry 2025"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <link rel="stylesheet" href="../paper-blog.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="../../index.html">He Zhu</a>
+      <nav class="topbar-links" aria-label="Primary navigation">
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#blog">Blog</a>
+        <a href="https://aclanthology.org/2025.emnlp-industry.169/" target="_blank" rel="noreferrer">Paper</a>
+        <a href="https://github.com/zhuchichi56/PlanGPT-VL" target="_blank" rel="noreferrer">Code</a>
+      </nav>
+    </div>
+  </header>
+
+  <article>
+    <div class="kicker-row">
+      <span class="pill pill-venue">EMNLP Industry 2025</span>
+      <span class="pill">Vision-Language Model</span>
+      <span class="pill">Urban Planning Maps</span>
+    </div>
+
+    <h1>PlanGPT-VL: Enhancing Urban Planning with Domain-Specific Vision-Language Models</h1>
+    <p class="subtitle">Domain-specific VQA synthesis via PlanAnno-V, Generate-Verify-Revise Critical Point Thinking, and frozen-vision specialization for interpreting statutory urban planning maps.</p>
+
+    <p class="authors">
+      <strong>He Zhu*</strong>, Junyou Su*, Minxin Chen*, Wen Wang, Yijie Deng, Guanhua Chen, Wenjia Zhang†
+    </p>
+
+    <div class="resource-bar">
+      <a class="btn btn-primary" href="https://aclanthology.org/2025.emnlp-industry.169/" target="_blank" rel="noreferrer">ACL Anthology</a>
+      <a class="btn" href="https://arxiv.org/abs/2505.14481" target="_blank" rel="noreferrer">arXiv:2505.14481</a>
+      <a class="btn" href="https://github.com/zhuchichi56/PlanGPT-VL" target="_blank" rel="noreferrer">GitHub Code</a>
+      <a class="btn" href="https://plangpt.github.io/" target="_blank" rel="noreferrer">Project Page</a>
+    </div>
+
+    <section class="tldr-box" aria-label="Summary">
+      <div class="tldr-label">TL;DR</div>
+      <p>General-purpose Vision-Language Models hallucinate zoning boundaries, misread dense cartographic legends, and produce ungrounded responses on urban planning maps due to scarce domain VQA data and expensive expert annotation. PlanGPT-VL introduces the first specialized VLM for planning map interpretation through three components: <strong>PlanAnno-V</strong>, a three-stage synthesis pipeline expanding 5,000 bureau maps (filtered to 1,050 representative maps and ~800 expert seed items) into ~10k instruction-response pairs; <strong>Critical Point Thinking (CPT)</strong>, a Generate-Verify-Revise paradigm that checks atomic visual claims against the map before synthesizing responses; and frozen-vision-encoder supervised fine-tuning on Qwen2-VL backbones. Evaluated on the 300-item <strong>PlanBench-V</strong> suite, <code>PlanGPT-VL-7B</code> reaches <strong>1.566</strong> overall (+72.1% over its 0.910 base and close to its 32B teacher at 1.616), outperforming general VLMs by <strong>59.2%</strong> on average—including <code>GPT-4o</code> (1.342) and <code>Qwen2.5-VL-72B-Instruct-AWQ</code> (1.288)—while <code>PlanGPT-VL-2B</code> reaches <strong>1.352</strong>.</p>
+      <div class="stat-strip">
+        <div class="stat-card">
+          <div class="stat-value">1.566</div>
+          <div class="stat-label">PlanGPT-VL-7B on PlanBench-V (+72.1% vs. base)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">1.352</div>
+          <div class="stat-label">PlanGPT-VL-2B (exceeds GPT-4o at 1.342)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">+19.2%</div>
+          <div class="stat-label">Implementation gain from CPT verification</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">0.00%</div>
+          <div class="stat-label">Verified image leakage across 1k training maps</div>
+        </div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="../../assets/papers/plangpt-vl.jpg" alt="PlanGPT-VL framework showing PlanAnno-V data synthesis, Critical Point Thinking verification, and PlanBench-V evaluation">
+      <figcaption>Overview of the PlanGPT-VL framework: PlanAnno-V preprocessing and distributional instruction synthesis, Critical Point Thinking (Generate-Verify-Revise) response generation, and PlanBench-V evaluation.</figcaption>
+    </figure>
+
+    <h2>1. The Problem</h2>
+    <p>Urban planning maps encode land-use zoning, transport corridors, ecological red lines, and regulatory constraints through domain-specific symbols, color codes, and multi-scale annotations. Applying general-purpose VLMs directly to these maps fails for three reasons documented in the paper:</p>
+    <ul>
+      <li><strong>Visual hallucination on dense maps:</strong> General VLMs frequently misidentify zones, confuse legends, and fabricate spatial features absent from the map.</li>
+      <li><strong>Communication mismatch:</strong> Generic multimodal responses rarely align with the structured terminology and analytical conventions expected by urban planners.</li>
+      <li><strong>Scarcity of training data and reliable evaluation:</strong> Manual annotation by qualified urban planners is costly, and open-ended planning questions lack objective evaluation protocols.</li>
+    </ul>
+
+    <h2>2. Core Method</h2>
+    <p>PlanGPT-VL combines data synthesis, structured verification, and selective parameter freezing into a compact training recipe implemented with VERL on 4 NVIDIA A100 (80GB) GPUs (AdamW, learning rate 2e-5, cosine schedule with 5% warmup, 3 epochs, global batch size 128, max sequence length 8192).</p>
+
+    <h3>2.1 PlanAnno-V Three-Stage Synthesis Pipeline</h3>
+    <ol>
+      <li><strong>Domain-Specific Preprocessing:</strong> Starting from approximately 5,000 planning maps collected from municipal planning bureaus, diversity-based filtering selects 1,050 representative maps, and urban planning experts annotate around 800 seed examples from roughly 50 maps.</li>
+      <li><strong>Distributional Instruction Synthesis:</strong> Starting from 1k expert-curated instructions, automated intent extraction via <code>InstaTagger</code> clusters queries into 8 task types and constructs a complexity hierarchy by average intent count. Synthesized instructions maintain strong alignment with expert seed data (<code>bge-zh-base</code> Cosine Similarity = 0.9350, MMD = 0.0515, Wasserstein Distance = 2.0255) while expanding coverage to ~10k instruction-response pairs.</li>
+      <li><strong>Model-Specific Rewriting:</strong> Target models rewrite responses using planner demonstrations as in-context examples so outputs match professional planning language.</li>
+    </ol>
+
+    <h3>2.2 Critical Point Thinking (CPT)</h3>
+    <p>Rather than generating unconstrained Chain-of-Thought rationales, CPT follows a <strong>Generate-Verify-Revise</strong> paradigm grounded in the observation that VLMs verify targeted atomic visual claims more accurately than they generate long free-form descriptions:</p>
+    <ul>
+      <li><strong>Generate:</strong> Extract structured atomic claims (<code>Critical Point 1: ...</code>, <code>Critical Point 2: ...</code>) required to answer the planning question.</li>
+      <li><strong>Verify &amp; Revise:</strong> Query each critical point individually against the planning map, correct factual discrepancies, and prune redundant points to prevent overthinking before assembling the final response.</li>
+    </ul>
+
+    <h3>2.3 Frozen-Vision SFT and PlanBench-V Evaluation</h3>
+    <p>PlanGPT-VL fine-tunes <code>Qwen2-VL-7B-Instruct</code> (and <code>Qwen2-VL-2B-Instruct</code>) while freezing both the vision encoder and multimodal projector layers, using rejection sampling at inference time. To evaluate performance objectively across open-ended answers, <strong>PlanBench-V</strong> introduces 300 expert-annotated examples evaluated against $n$ planner-defined criteria $\{c_1, \dots, c_n\}$:</p>
+    $$S = \frac{\sum_{i=1}^{n} \mathbb{I}(c_i \in R)}{n}$$
+    <p>where $\mathbb{I}(\cdot)$ indicates whether criterion $c_i$ is satisfied in model response $R$. All reported PlanBench-V scores are normalized relative to GPT-4V as the reference baseline (1.0), and CLIP-ViT-L/32 duplicate screening (&gt;0.9 cosine similarity with manual review) confirms 0 verified leaked images across both seed (50 images) and PlanAnno-V (1k images) corpora.</p>
+
+    <h2>3. Main Empirical Results</h2>
+    <p>Table 1 reproduces Paper Table 1 on PlanBench-V across four main capability categories (Perception, Reasoning, Association, Implementation) and eight detailed subtasks. <code>PlanGPT-VL-7B</code> achieves 1.566 overall (+0.656 over its 0.910 base), trailing only its unquantized 32B teacher (<code>Qwen2.5-VL-32B-Instruct</code>, 1.616) while outperforming <code>GPT-4o</code> (1.342), <code>Qwen2.5-VL-72B-Instruct-AWQ</code> (1.288), and <code>InternVL3-9B</code> (1.271). Even <code>PlanGPT-VL-2B</code> (1.352) edges past GPT-4o.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th class="num">Element</th>
+            <th class="num">Eval</th>
+            <th class="num">Class</th>
+            <th class="num">Spatial</th>
+            <th class="num">Prof</th>
+            <th class="num">Desc</th>
+            <th class="num">Dec</th>
+            <th class="num">Perc</th>
+            <th class="num">Reas</th>
+            <th class="num">Assoc</th>
+            <th class="num">Impl</th>
+            <th class="num">Overall</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Qwen2-VL-2B-Instruct</td>
+            <td class="num">0.744</td><td class="num">0.537</td><td class="num">0.948</td><td class="num">0.500</td><td class="num">0.656</td><td class="num">0.925</td><td class="num">0.792</td>
+            <td class="num">0.767</td><td class="num">0.664</td><td class="num">0.926</td><td class="num">0.616</td><td class="num">0.731 (-0.179)</td>
+          </tr>
+          <tr>
+            <td>Qwen2-VL-7B-Instruct</td>
+            <td class="num">0.902</td><td class="num">0.857</td><td class="num">1.031</td><td class="num">0.716</td><td class="num">0.943</td><td class="num">1.386</td><td class="num">0.657</td>
+            <td class="num">0.964</td><td class="num">0.878</td><td class="num">0.979</td><td class="num">0.795</td><td class="num">0.910 (base)</td>
+          </tr>
+          <tr>
+            <td>Qwen2-VL-72B-Instruct-AWQ</td>
+            <td class="num">1.010</td><td class="num">0.670</td><td class="num">1.125</td><td class="num">0.746</td><td class="num">0.967</td><td class="num">1.367</td><td class="num">0.632</td>
+            <td class="num">1.056</td><td class="num">0.920</td><td class="num">1.114</td><td class="num">0.658</td><td class="num">0.963 (+0.053)</td>
+          </tr>
+          <tr>
+            <td>Qwen2.5-VL-3B-Instruct</td>
+            <td class="num">0.862</td><td class="num">0.697</td><td class="num">0.953</td><td class="num">0.691</td><td class="num">0.870</td><td class="num">1.554</td><td class="num">0.936</td>
+            <td class="num">0.951</td><td class="num">0.822</td><td class="num">0.970</td><td class="num">0.771</td><td class="num">0.876 (-0.034)</td>
+          </tr>
+          <tr>
+            <td>Qwen2.5-VL-7B-Instruct</td>
+            <td class="num">1.101</td><td class="num">0.802</td><td class="num">1.089</td><td class="num">0.865</td><td class="num">1.110</td><td class="num">1.628</td><td class="num">1.054</td>
+            <td class="num">1.168</td><td class="num">1.013</td><td class="num">1.069</td><td class="num">0.880</td><td class="num">1.050 (+0.140)</td>
+          </tr>
+          <tr>
+            <td>Qwen2.5-VL-32B-Instruct</td>
+            <td class="num">1.432</td><td class="num">1.678</td><td class="num">1.578</td><td class="num">1.539</td><td class="num">1.791</td><td class="num">1.928</td><td class="num">1.620</td>
+            <td class="num">1.496</td><td class="num">1.649</td><td class="num">1.685</td><td class="num">1.660</td><td class="num">1.616 (teacher)</td>
+          </tr>
+          <tr>
+            <td>Qwen2.5-VL-72B-Instruct-AWQ</td>
+            <td class="num">1.299</td><td class="num">1.153</td><td class="num">1.406</td><td class="num">1.248</td><td class="num">1.263</td><td class="num">1.825</td><td class="num">1.090</td>
+            <td class="num">1.366</td><td class="num">1.289</td><td class="num">1.253</td><td class="num">1.134</td><td class="num">1.288 (+0.378)</td>
+          </tr>
+          <tr>
+            <td>InternVL3-8B</td>
+            <td class="num">0.992</td><td class="num">0.631</td><td class="num">1.026</td><td class="num">0.798</td><td class="num">0.751</td><td class="num">1.783</td><td class="num">1.073</td>
+            <td class="num">1.094</td><td class="num">0.831</td><td class="num">0.926</td><td class="num">0.768</td><td class="num">0.909 (-0.001)</td>
+          </tr>
+          <tr>
+            <td>InternVL3-9B</td>
+            <td class="num">1.173</td><td class="num">0.921</td><td class="num">1.297</td><td class="num">1.260</td><td class="num">1.435</td><td class="num">1.878</td><td class="num">0.903</td>
+            <td class="num">1.263</td><td class="num">1.339</td><td class="num">1.297</td><td class="num">0.916</td><td class="num">1.271 (+0.361)</td>
+          </tr>
+          <tr>
+            <td>InternVL3-14B</td>
+            <td class="num">0.931</td><td class="num">0.709</td><td class="num">1.177</td><td class="num">0.793</td><td class="num">0.998</td><td class="num">1.580</td><td class="num">0.917</td>
+            <td class="num">1.014</td><td class="num">0.962</td><td class="num">1.098</td><td class="num">0.773</td><td class="num">0.980 (+0.070)</td>
+          </tr>
+          <tr>
+            <td>GPT-4o-mini</td>
+            <td class="num">0.664</td><td class="num">0.636</td><td class="num">1.021</td><td class="num">0.789</td><td class="num">1.030</td><td class="num">0.890</td><td class="num">1.175</td>
+            <td class="num">0.693</td><td class="num">0.938</td><td class="num">0.963</td><td class="num">0.803</td><td class="num">0.866 (-0.044)</td>
+          </tr>
+          <tr>
+            <td>GPT-4o</td>
+            <td class="num">1.051</td><td class="num">1.223</td><td class="num">1.260</td><td class="num">1.305</td><td class="num">1.564</td><td class="num">1.708</td><td class="num">1.429</td>
+            <td class="num">1.136</td><td class="num">1.399</td><td class="num">1.527</td><td class="num">1.287</td><td class="num">1.342 (+0.432)</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>PlanGPT-VL-2B</td>
+            <td class="num">1.174</td><td class="num">1.305</td><td class="num">1.219</td><td class="num">1.328</td><td class="num">1.485</td><td class="num">1.744</td><td class="num">1.567</td>
+            <td class="num">1.247</td><td class="num">1.366</td><td class="num">1.453</td><td class="num">1.386</td><td class="num">1.352 (+0.442)</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>PlanGPT-VL-7B</td>
+            <td class="num">1.417</td><td class="num">1.528</td><td class="num">1.541</td><td class="num">1.569</td><td class="num">1.729</td><td class="num">2.000</td><td class="num">1.501</td>
+            <td class="num">1.492</td><td class="num">1.627</td><td class="num">1.537</td><td class="num">1.520</td><td class="num">1.566 (+0.656)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 1 (Paper Table 1): PlanBench-V comparison across detailed and main categories (Association appears once since detailed Assoc equals main Assoc). Deltas in Overall are measured against Qwen2-VL-7B-Instruct (0.910).</p>
+
+    <p>Table 2 isolates the effect of CoT, CPT, Verification, and teacher choice across PlanBench-V and three general vision-language benchmarks (MMMU, GQA, POPE). Adding verification to CPT with the 72B-AWQ teacher yields +7.2% overall (1.155 to 1.238) and +19.2% on Implementation (0.990 to 1.180). Switching from the quantized 72B-AWQ teacher (1.238 with CPT + Verification) to the unquantized 32B teacher yields a +25.0% jump with CPT alone (1.547) and +26.5% overall once Verification is added (1.566), while exposing a specialization trade-off on MMMU (51.6 to 45.8) and GQA (62.3 to 56.0), with POPE remaining stable (88.3 to 88.5).</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model Variant</th>
+            <th class="num">Perception</th>
+            <th class="num">Reasoning</th>
+            <th class="num">Association</th>
+            <th class="num">Impl.</th>
+            <th class="num">Overall</th>
+            <th class="num">MMMU</th>
+            <th class="num">GQA</th>
+            <th class="num">POPE</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Qwen2-VL-7B-Instruct (Base)</td>
+            <td class="num">0.964</td><td class="num">0.878</td><td class="num">0.979</td><td class="num">0.795</td><td class="num">0.910</td>
+            <td class="num">51.6</td><td class="num">62.3</td><td class="num">88.3</td>
+          </tr>
+          <tr>
+            <td>72B-AWQ Teacher + CoT</td>
+            <td class="num">1.172 (+0.208)</td><td class="num">1.159 (+0.281)</td><td class="num">1.108 (+0.129)</td><td class="num">0.904 (+0.109)</td><td class="num">1.129 (+0.219)</td>
+            <td class="num">48.3 (-3.3)</td><td class="num">61.5 (-0.8)</td><td class="num">88.7 (+0.4)</td>
+          </tr>
+          <tr>
+            <td>72B-AWQ Teacher + CPT</td>
+            <td class="num">1.231 (+0.267)</td><td class="num">1.196 (+0.318)</td><td class="num">1.013 (+0.034)</td><td class="num">0.990 (+0.195)</td><td class="num">1.155 (+0.245)</td>
+            <td class="num">49.4 (-2.2)</td><td class="num">62.3 (+0.0)</td><td class="num">89.0 (+0.7)</td>
+          </tr>
+          <tr>
+            <td>72B-AWQ Teacher + CPT + Verification</td>
+            <td class="num">1.326 (+0.362)</td><td class="num">1.225 (+0.347)</td><td class="num">1.172 (+0.193)</td><td class="num">1.180 (+0.385)</td><td class="num">1.238 (+0.328)</td>
+            <td class="num">49.1 (-2.5)</td><td class="num">61.5 (-0.8)</td><td class="num">88.7 (+0.4)</td>
+          </tr>
+          <tr>
+            <td>32B Teacher + CPT</td>
+            <td class="num">1.464 (+0.500)</td><td class="num">1.580 (+0.702)</td><td class="num">1.628 (+0.649)</td><td class="num">1.464 (+0.669)</td><td class="num">1.547 (+0.637)</td>
+            <td class="num">46.3 (-5.3)</td><td class="num">60.5 (-1.8)</td><td class="num">88.5 (+0.2)</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>32B Teacher + CPT + Verification</td>
+            <td class="num">1.492 (+0.528)</td><td class="num">1.627 (+0.749)</td><td class="num">1.537 (+0.558)</td><td class="num">1.520 (+0.725)</td><td class="num">1.566 (+0.656)</td>
+            <td class="num">45.8 (-5.8)</td><td class="num">56.0 (-6.3)</td><td class="num">88.5 (+0.2)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 2 (Paper Table 2): Ablation study across PlanBench-V domain scores and general multimodal benchmarks (MMMU, GQA, POPE).</p>
+
+    <div class="callout">
+      <strong>Architecture, forgetting, and data-scaling ablations (EMNLP 2025 Tables 3 &amp; 4):</strong> Mixing 5k general ShareGPT4-V samples recovers MMMU from 45.8 to 47.3 (PlanBench-V 1.52), whereas unfreezing the vision encoder degrades both MMMU (44.3) and planning performance (1.54). Across backbones, PlanAnno-V lifts Qwen2-VL-2B (+85.0%, 0.731 to 1.352), Qwen2-VL-7B (+72.1%, 0.910 to 1.566), LLaVA-1.5-7B (+127.5%, 0.171 to 0.389), and LLaVA-1.5-13B (+113.6%, 0.223 to 0.474). Scaling training maps from 100 images (0.873, -4.1%) to 500 images (1.580, +73.6%) and 1,000 images (1.566, +72.1%) reveals a sharp threshold around 500 maps.
+    </div>
+
+    <h2>4. Key Takeaways</h2>
+    <ul>
+      <li><strong>Unquantized teacher precision matters more than nominal parameter count:</strong> <code>Qwen2.5-VL-32B-Instruct</code> (1.616) decisively beats 4-bit quantized <code>Qwen2.5-VL-72B-Instruct-AWQ</code> (1.288), and distilling from the unquantized 32B teacher produces the largest single ablation gain (+25.0% from 1.238 to 1.547 with CPT alone, and +26.5% to 1.566 with Verification).</li>
+      <li><strong>CPT pays off most when paired with verification:</strong> Replacing CoT with CPT alone adds +2.3% (1.129 to 1.155), but CPT's structured atomic claims unlock targeted verification that adds +7.2% overall and +19.2% on Implementation tasks.</li>
+      <li><strong>Freezing the vision tower preserves visual attention:</strong> Unfreezing the vision encoder collapses attention maps and drops general MMMU accuracy to 44.3 without improving PlanBench-V; freezing the encoder and mixing general data provides the best specialization-retention balance.</li>
+      <li><strong>Modest map diversity suffices once past a minimum threshold:</strong> Performance jumps from 0.873 at 100 maps to 1.580 at 500 maps and plateaus at 1,000 maps, making PlanAnno-V viable for specialized spatial domains with limited source corpora.</li>
+    </ul>
+
+    <h2>Related Works in He Zhu's Research Arc</h2>
+    <div class="related-grid">
+      <a class="related-card" href="../plangpt/">
+        <div class="related-tag">ACL Industry 2025 (Oral)</div>
+        <div class="related-title">PlanGPT</div>
+        <p class="related-desc">The text-based predecessor combining Plan-Emb, Plan-HS, Local-LLM adaptation, and PlanAgent.</p>
+      </a>
+      <a class="related-card" href="../planbench-v/">
+        <div class="related-tag">arXiv 2026</div>
+        <div class="related-title">PlanBench-V</div>
+        <p class="related-desc">Full 223-map, 1,629-QA spatial planning benchmark evaluating 17 VLMs across 2025 and 2026 generations.</p>
+      </a>
+      <a class="related-card" href="../asft-dynamics/">
+        <div class="related-tag">ICLR 2026</div>
+        <div class="related-title">ASFT Dynamics</div>
+        <p class="related-desc">Anchored Supervised Fine-Tuning mitigates catastrophic forgetting during domain specialization via KL anchoring.</p>
+      </a>
+      <a class="related-card" href="../instructdiff/">
+        <div class="related-tag">ACL 2026 Main</div>
+        <div class="related-title">InstructDiff</div>
+        <p class="related-desc">Domain-adaptive instruction selection via predictive differential entropy for efficient LLM fine-tuning.</p>
+      </a>
+      <a class="related-card" href="../routerxbench/">
+        <div class="related-tag">Preprint 2026</div>
+        <div class="related-title">RouterXBench</div>
+        <p class="related-desc">Three-dimensional LLM routing benchmark and ProbeDirichlet cross-layer hidden-state router.</p>
+      </a>
+      <a class="related-card" href="https://meituan-longcat.github.io/LongCat-DeepResearch/" target="_blank" rel="noreferrer">
+        <div class="related-tag">Technical Report 2026</div>
+        <div class="related-title">LongCat-DeepResearch</div>
+        <p class="related-desc">Executable ResearchSpec multi-agent deep research harness deployed on longcat.ai.</p>
+      </a>
+    </div>
+
+    <h2>Citation</h2>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy BibTeX</button>
+      <pre class="bibtex" id="bibtex-block">@inproceedings{zhu-etal-2025-plangpt-vl,
+    title = "{P}lan{GPT}-{VL}: Enhancing Urban Planning with Domain-Specific Vision-Language Models",
+    author = "Zhu, He  and
+      Su, Junyou  and
+      Chen, Minxin  and
+      Wang, Wen  and
+      Deng, Yijie  and
+      Chen, Guanhua  and
+      Zhang, Wenjia",
+    editor = "Potdar, Saloni  and
+      Rojas-Barahona, Lina  and
+      Montella, Sebastien",
+    booktitle = "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing: Industry Track",
+    month = nov,
+    year = "2025",
+    address = "Suzhou (China)",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.emnlp-industry.169/",
+    doi = "10.18653/v1/2025.emnlp-industry.169",
+    pages = "2461--2483",
+    ISBN = "979-8-89176-333-3"
+}</pre>
+    </div>
+
+    <footer class="article-footer">
+      <span>Written by <a href="../../index.html">He Zhu</a> &middot; Research Notes</span>
+      <span><a href="../../index.html#publications">Back to Publications</a></span>
+    </footer>
+  </article>
+
+  <script>
+    function copyBibtex(btn) {
+      var text = document.getElementById('bibtex-block').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy BibTeX'; }, 1600);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RouterXBench: Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="RouterXBench (arXiv 2602.11877) disentangles LLM router evaluation into three dimensions—Router Ability (AUROC), Scenario Alignment (LPM, MPM, HCR), and Cross-Domain Robustness—and introduces ProbeDirichlet, a cross-layer hidden-state router achieving 16.68% relative AUROC gain and 18.86% relative HCR improvement over the best baselines.">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/routerxbench/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="RouterXBench: Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems">
+  <meta property="og:description" content="A three-dimensional LLM routing benchmark (AUROC, LPM/MPM/HCR, ID/OOD robustness) and ProbeDirichlet, a cross-layer hidden-state router with +16.68% AUROC and +18.86% HCR relative gains.">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/routerxbench/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/assets/papers/router.jpg">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RouterXBench: Fair and Comprehensive Evaluation of LLM Routers">
+  <meta name="twitter:description" content="Disentangling AUROC, scenario alignment (LPM, MPM, HCR), and OOD robustness in collaborative LLM routing, plus ProbeDirichlet hidden-state aggregation.">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/assets/papers/router.jpg">
+
+  <meta name="citation_title" content="Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems">
+  <meta name="citation_author" content="Wanxing Wu">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Yixia Li">
+  <meta name="citation_author" content="Lei Yang">
+  <meta name="citation_author" content="Jiehui Zhao">
+  <meta name="citation_author" content="Hongru Wang">
+  <meta name="citation_author" content="Jian Yang">
+  <meta name="citation_author" content="Benyou Wang">
+  <meta name="citation_author" content="Bingyi Jing">
+  <meta name="citation_author" content="Guanhua Chen">
+  <meta name="citation_publication_date" content="2026/02/12">
+  <meta name="citation_arxiv_id" content="2602.11877">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2602.11877.pdf">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ScholarlyArticle",
+        "@id": "https://arxiv.org/abs/2602.11877",
+        "name": "Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems",
+        "headline": "Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems",
+        "alternateName": "RouterXBench",
+        "url": "https://arxiv.org/abs/2602.11877",
+        "sameAs": [
+          "https://github.com/zhuchichi56/RouterXBench",
+          "https://arxiv.org/pdf/2602.11877.pdf"
+        ],
+        "identifier": "arXiv:2602.11877",
+        "datePublished": "2026-02-12",
+        "author": [
+          { "@type": "Person", "name": "Wanxing Wu" },
+          { "@id": "https://zhuchichi56.github.io/#person" },
+          { "@type": "Person", "name": "Yixia Li" },
+          { "@type": "Person", "name": "Lei Yang" },
+          { "@type": "Person", "name": "Jiehui Zhao" },
+          { "@type": "Person", "name": "Hongru Wang" },
+          { "@type": "Person", "name": "Jian Yang" },
+          { "@type": "Person", "name": "Benyou Wang" },
+          { "@type": "Person", "name": "Bingyi Jing" },
+          { "@type": "Person", "name": "Guanhua Chen" }
+        ],
+        "description": "Proposes RouterXBench, a triple-perspective evaluation framework for LLM routers (AUROC, LPM/MPM/HCR, cross-domain robustness), and ProbeDirichlet, a cross-layer hidden-state router using Dirichlet aggregation."
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://zhuchichi56.github.io/blog/routerxbench/",
+        "headline": "RouterXBench: Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems",
+        "description": "Research summary of RouterXBench (arXiv 2602.11877): disentangled AUROC and LPM/MPM/HCR routing metrics, ProbeDirichlet cross-layer hidden-state aggregation, and empirical ID/OOD results across Llama-3.1 and Qwen2.5 families.",
+        "url": "https://zhuchichi56.github.io/blog/routerxbench/",
+        "image": "https://zhuchichi56.github.io/assets/papers/router.jpg",
+        "datePublished": "2026-02-12",
+        "inLanguage": "en",
+        "author": { "@id": "https://zhuchichi56.github.io/#person" },
+        "about": { "@id": "https://arxiv.org/abs/2602.11877" },
+        "keywords": [
+          "RouterXBench",
+          "ProbeDirichlet",
+          "LLM Routing",
+          "Edge-Cloud Collaboration",
+          "Hidden States",
+          "AUROC",
+          "Out-of-Distribution Robustness"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <link rel="stylesheet" href="../paper-blog.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="../../index.html">He Zhu</a>
+      <nav class="topbar-links" aria-label="Primary navigation">
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#blog">Blog</a>
+        <a href="https://arxiv.org/abs/2602.11877" target="_blank" rel="noreferrer">arXiv</a>
+        <a href="https://github.com/zhuchichi56/RouterXBench" target="_blank" rel="noreferrer">Code</a>
+      </nav>
+    </div>
+  </header>
+
+  <article>
+    <div class="kicker-row">
+      <span class="pill pill-venue">Preprint 2026</span>
+      <span class="pill">LLM Routing</span>
+      <span class="pill">Edge-Cloud Collaboration</span>
+    </div>
+
+    <h1>Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems</h1>
+    <p class="subtitle">Disentangling intrinsic routing ability, deployment-regime alignment, and OOD robustness in RouterXBench—and routing directly from cross-layer hidden states via ProbeDirichlet.</p>
+
+    <p class="authors">
+      Wanxing Wu*, <strong>He Zhu*</strong>, Yixia Li*, Lei Yang, Jiehui Zhao, Hongru Wang, Jian Yang, Benyou Wang, Bingyi Jing, Guanhua Chen†
+    </p>
+
+    <div class="resource-bar">
+      <a class="btn btn-primary" href="https://arxiv.org/abs/2602.11877" target="_blank" rel="noreferrer">arXiv:2602.11877</a>
+      <a class="btn" href="https://arxiv.org/pdf/2602.11877.pdf" target="_blank" rel="noreferrer">PDF</a>
+      <a class="btn" href="https://github.com/zhuchichi56/RouterXBench" target="_blank" rel="noreferrer">GitHub Code</a>
+    </div>
+
+    <section class="tldr-box" aria-label="Summary">
+      <div class="tldr-label">TL;DR</div>
+      <p>Collaborative edge-cloud LLM systems run a small local model on simple queries and offload hard queries to a larger cloud model, yet existing router benchmarks rely on brittle static thresholds or single aggregate scores evaluated solely in-distribution. We introduce <strong>RouterXBench</strong>, a triple-perspective evaluation framework measuring (1) intrinsic <strong>Router Ability</strong> via threshold-independent AUROC, (2) <strong>Scenario Alignment</strong> across budget-constrained (<code>LPM</code>), balanced (<code>MPM</code>), and accuracy-critical (<code>HCR</code>) regimes, and (3) <strong>Cross-Domain Robustness</strong> across six ID and OOD datasets. Guided by this framework, we propose <strong>ProbeDirichlet</strong>, a lightweight linear router that aggregates internal cross-layer hidden states of the small model before answer generation using Dirichlet-sampled layer weights during training and deterministic expected weights at inference. Trained on multi-domain data (Alpaca, Big-Math, MMLU), ProbeDirichlet achieves <strong>16.68%</strong> relative AUROC improvement (68.70 ID / 65.46 OOD) and <strong>18.86%</strong> relative HCR gain over the best baselines.</p>
+      <div class="stat-strip">
+        <div class="stat-card">
+          <div class="stat-value">+16.68%</div>
+          <div class="stat-label">Relative AUROC gain over best baseline (ID &amp; OOD)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">+18.86%</div>
+          <div class="stat-label">Relative HCR improvement in high-accuracy regime</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">68.70 / 65.46</div>
+          <div class="stat-label">ProbeDirichlet AUROC (ID AVG / OOD AVG)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">+10.5% / +9.6%</div>
+          <div class="stat-label">Avg ID / OOD gain across Llama-3.1 &amp; Qwen2.5</div>
+        </div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="../../assets/papers/router.jpg" alt="RouterXBench evaluation framework and ProbeDirichlet cross-layer hidden-state routing overview">
+      <figcaption>Overview of RouterXBench (triple-perspective evaluation across AUROC, LPM/MPM/HCR scenario alignment, and cross-domain robustness) and ProbeDirichlet (aggregating small-model internal hidden states prior to answer generation).</figcaption>
+    </figure>
+
+    <h2>1. The Problem</h2>
+    <p>Routing queries between an edge model $\mathcal{M}_{\text{small}}$ and a cloud model $\mathcal{M}_{\text{large}}$ trades cost against accuracy, but deployment tolerances differ sharply across applications: healthcare demands near-cloud reliability while customer support favors aggressive offloading. Existing evaluations suffer from two flaws:</p>
+    <ul>
+      <li><strong>Threshold sensitivity and metric conflation:</strong> Fixed-threshold metrics can invert router rankings under small call-rate shifts (for example within the 20%–40% call-rate band), while full-curve aggregates blend together distinct operating regimes and conflate router quality with large-model accuracy.</li>
+      <li><strong>Lack of OOD stress testing and weak routing signals:</strong> Prior routers are commonly tested only in-distribution and rely either on external query embeddings (blind to the small model's actual capabilities) or post-generation output logits (prone to softmax overconfidence).</li>
+    </ul>
+
+    <h2>2. Evaluation Framework &amp; Core Method</h2>
+
+    <h3>2.1 RouterXBench: Triple-Perspective Evaluation</h3>
+    <p>Given query $q \in \mathcal{Q}$, router score $s(q)$, and threshold $\theta$, the decision $r(q;\theta) = \mathbf{1}\{s(q) \ge \theta\}$ traces the cost-performance curve $\Phi: d(\theta) \mapsto \mathrm{Perf}(\theta)$, re-parameterized as $\Phi(x)$ over large-model call rate $x \in [0, 1]$. RouterXBench disentangles evaluation into three axes:</p>
+    <ul>
+      <li><strong>Router Ability (AUROC):</strong> Evaluates threshold-independent binary discrimination against ground-truth labels derived solely from whether $\mathcal{M}_{\text{small}}$ succeeds (judged via <code>xVerify-9B-C</code> on exact math/knowledge tasks and blind <code>GPT-5</code> scoring on open-ended generation).</li>
+      <li><strong>Scenario Alignment (LPM, MPM, HCR):</strong> Partitions $\Phi(x)$ into three operational bands using strict budget cap $d_1$ (25%–30% call rate) and accuracy-critical relative performance interval $[\rho_1, \rho_2]$ (85%–95%, mapped to absolute thresholds $\tau_i = \mathrm{Perf}_S + \rho_i(\mathrm{Perf}_L - \mathrm{Perf}_S)$ with feasible call-rate set $\mathcal{D} = \{x : \tau_1 \le \Phi(x) \le \tau_2\}$ and transition boundary $d_2 = \min\{x : \Phi(x) \ge \tau_1\}$):</li>
+    </ul>
+    $$\mathrm{LPM} = \frac{1}{d_1}\int_{0}^{d_1}\Phi(x)\,dx, \qquad \mathrm{MPM} = \frac{1}{d_2 - d_1}\int_{d_1}^{d_2}\Phi(x)\,dx, \qquad \mathrm{HCR} = 1 - \frac{1}{|\mathcal{D}|}\int_{x \in \mathcal{D}} x\,dx$$
+    <ul>
+      <li><strong>Cross-Domain Robustness:</strong> Trains and tests in-domain on <strong>Alpaca</strong> (General, 3.2K/0.8K train/val, 1K test), <strong>MMLU</strong> (Knowledge, 3.2K/0.8K, 10K test), and <strong>Big-Math</strong> (Math, 3.2K/0.8K, 1K test), and evaluates out-of-domain transfer on <strong>Magpie</strong> (10K), <strong>MMLU-Pro</strong> (12K across STEM, Humanities, Social Sciences, Others), and <strong>MATH</strong> (5K).</li>
+    </ul>
+
+    <h3>2.2 ProbeDirichlet: Cross-Layer Hidden-State Routing</h3>
+    <p>Rather than inspecting generated tokens or external encoders, <strong>ProbeDirichlet</strong> reads the small model's internal hidden states immediately after processing the query prefix. At each layer $l \in \{1, \dots, L\}$, token hidden states are mean-pooled into $z^{(l)}(x) = \frac{1}{T}\sum_{t=1}^{T} h_t^{(l)}$ and combined as $\hat{z}(x) = \sum_{l=1}^{L} \alpha_l z^{(l)}(x)$. To avoid overfitting individual layers under domain shift while keeping inference overhead minimal, global concentration parameters $\beta = [\beta_1, \dots, \beta_L]$ govern stochastic training and deterministic inference:</p>
+    $$\alpha \sim \mathrm{Dir}(\beta) \quad \text{(training)}, \qquad \bar{\alpha}_l = \mathbb{E}[\alpha_l] = \frac{\beta_l}{\sum_{j=1}^{L}\beta_j} \quad \text{(inference)}$$
+    <p>Stochastic Dirichlet sampling acts as layer dropout during training, while inference collapses to fixed expected layer weights feeding a lightweight linear probe head.</p>
+
+    <h2>3. Main Empirical Results</h2>
+    <p>With <code>Llama-3.1-8B-Instruct</code> as the small model and <code>GPT-5</code> as the large model, Table 1 reproduces Paper Table 1 (AUROC %) across all three in-domain benchmarks and six out-of-domain splits. ProbeDirichlet outperforms verbalized (<code>SelfAsk</code>, <code>SemanticEntropy</code>), logit-based (<code>ConfidenceMargin</code>, <code>Entropy</code>, <code>MaxLogits</code>), and external embedding (<code>EmbeddingMLP</code>) baselines on every dataset, reaching 68.70 ID AVG and 65.46 OOD AVG (+16.68% relative improvement over the best baseline).</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Method</th>
+            <th colspan="4" class="num">In-Domain (AUROC %)</th>
+            <th colspan="7" class="num">Out-of-Domain (AUROC %)</th>
+          </tr>
+          <tr>
+            <th class="num">Alpaca</th>
+            <th class="num">Big Math</th>
+            <th class="num">MMLU</th>
+            <th class="num">AVG</th>
+            <th class="num">Magpie</th>
+            <th class="num">MATH</th>
+            <th class="num">STEM</th>
+            <th class="num">Human.</th>
+            <th class="num">Soc. Sci.</th>
+            <th class="num">Others</th>
+            <th class="num">AVG</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SelfAsk</td>
+            <td class="num">49.03</td><td class="num">47.20</td><td class="num">53.75</td><td class="num">49.99</td>
+            <td class="num">37.09</td><td class="num">49.29</td><td class="num">53.74</td><td class="num">55.86</td><td class="num">56.06</td><td class="num">50.91</td><td class="num">50.49</td>
+          </tr>
+          <tr>
+            <td>SemanticEntropy</td>
+            <td class="num">62.02</td><td class="num">55.81</td><td class="num">53.93</td><td class="num">57.25</td>
+            <td class="num">58.82</td><td class="num">55.25</td><td class="num">56.27</td><td class="num">51.72</td><td class="num">52.90</td><td class="num">53.95</td><td class="num">54.82</td>
+          </tr>
+          <tr>
+            <td>ConfidenceMargin</td>
+            <td class="num">53.38</td><td class="num">56.18</td><td class="num">46.56</td><td class="num">52.04</td>
+            <td class="num">43.08</td><td class="num">50.05</td><td class="num">54.42</td><td class="num">46.97</td><td class="num">54.37</td><td class="num">49.52</td><td class="num">49.73</td>
+          </tr>
+          <tr>
+            <td>Entropy</td>
+            <td class="num">46.24</td><td class="num">51.41</td><td class="num">49.26</td><td class="num">48.97</td>
+            <td class="num">52.62</td><td class="num">55.30</td><td class="num">49.70</td><td class="num">52.36</td><td class="num">48.54</td><td class="num">49.23</td><td class="num">51.29</td>
+          </tr>
+          <tr>
+            <td>MaxLogits</td>
+            <td class="num">57.96</td><td class="num">47.39</td><td class="num">43.82</td><td class="num">49.72</td>
+            <td class="num">60.86</td><td class="num">47.00</td><td class="num">50.03</td><td class="num">50.53</td><td class="num">41.14</td><td class="num">46.43</td><td class="num">49.33</td>
+          </tr>
+          <tr>
+            <td>EmbeddingMLP</td>
+            <td class="num">67.31</td><td class="num">56.18</td><td class="num">54.89</td><td class="num">59.46</td>
+            <td class="num">68.97</td><td class="num">56.97</td><td class="num">52.97</td><td class="num">53.77</td><td class="num">48.16</td><td class="num">50.45</td><td class="num">55.22</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>ProbeDirichlet</td>
+            <td class="num">72.02</td><td class="num">66.18</td><td class="num">67.88</td><td class="num">68.70</td>
+            <td class="num">74.08</td><td class="num">73.90</td><td class="num">65.32</td><td class="num">57.84</td><td class="num">58.82</td><td class="num">62.77</td><td class="num">65.46</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 1 (Paper Table 1): Router ability (AUROC %) across in-domain and out-of-domain benchmarks (Llama-3.1-8B-Instruct routed to GPT-5).</p>
+
+    <p>Table 2 reproduces the complete Paper Table 2 across all three scenario-alignment regimes (LPM, MPM, and HCR). While gains in budget-sensitive LPM and balanced MPM are steady across math and knowledge benchmarks, the largest separation occurs in the accuracy-critical HCR regime (85%–95% relative performance), where ProbeDirichlet reaches 18.50 ID AVG and 15.40 OOD AVG versus 15.17 and 13.35 for the strongest baseline (SemanticEntropy)—an 18.86% relative improvement.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Method</th>
+            <th colspan="4" class="num">In-Domain</th>
+            <th colspan="7" class="num">Out-of-Domain</th>
+          </tr>
+          <tr>
+            <th class="num">Alpaca</th>
+            <th class="num">Big Math</th>
+            <th class="num">MMLU</th>
+            <th class="num">AVG</th>
+            <th class="num">Magpie</th>
+            <th class="num">MATH</th>
+            <th class="num">STEM</th>
+            <th class="num">Human.</th>
+            <th class="num">Soc. Sci.</th>
+            <th class="num">Others</th>
+            <th class="num">AVG</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="12"><strong>LPM (Low-band Performance Mean)</strong></td></tr>
+          <tr>
+            <td>SelfAsk</td>
+            <td class="num">76.52</td><td class="num">74.10</td><td class="num">77.52</td><td class="num">76.05</td>
+            <td class="num">63.35</td><td class="num">61.46</td><td class="num">57.01</td><td class="num">50.58</td><td class="num">59.20</td><td class="num">59.99</td><td class="num">58.60</td>
+          </tr>
+          <tr>
+            <td>SemanticEntropy</td>
+            <td class="num">76.49</td><td class="num">74.82</td><td class="num">75.90</td><td class="num">75.74</td>
+            <td class="num">63.08</td><td class="num">61.63</td><td class="num">57.15</td><td class="num">49.42</td><td class="num">57.40</td><td class="num">59.85</td><td class="num">58.09</td>
+          </tr>
+          <tr>
+            <td>ConfidenceMargin</td>
+            <td class="num">76.37</td><td class="num">76.18</td><td class="num">75.70</td><td class="num">76.08</td>
+            <td class="num">62.60</td><td class="num">62.72</td><td class="num">56.64</td><td class="num">49.50</td><td class="num">58.81</td><td class="num">58.60</td><td class="num">58.15</td>
+          </tr>
+          <tr>
+            <td>Entropy</td>
+            <td class="num">76.16</td><td class="num">75.32</td><td class="num">75.29</td><td class="num">75.59</td>
+            <td class="num">63.08</td><td class="num">63.81</td><td class="num">55.58</td><td class="num">50.77</td><td class="num">57.10</td><td class="num">59.18</td><td class="num">58.25</td>
+          </tr>
+          <tr>
+            <td>MaxLogits</td>
+            <td class="num">75.99</td><td class="num">74.88</td><td class="num">75.03</td><td class="num">75.30</td>
+            <td class="num">63.13</td><td class="num">61.16</td><td class="num">56.07</td><td class="num">51.19</td><td class="num">55.24</td><td class="num">58.48</td><td class="num">57.55</td>
+          </tr>
+          <tr>
+            <td>EmbeddingMLP</td>
+            <td class="num">76.16</td><td class="num">75.25</td><td class="num">75.90</td><td class="num">75.77</td>
+            <td class="num">62.66</td><td class="num">63.95</td><td class="num">56.78</td><td class="num">50.26</td><td class="num">56.38</td><td class="num">59.01</td><td class="num">58.17</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>ProbeDirichlet</td>
+            <td class="num">76.50</td><td class="num">78.82</td><td class="num">78.51</td><td class="num">77.95</td>
+            <td class="num">63.53</td><td class="num">69.24</td><td class="num">59.20</td><td class="num">51.74</td><td class="num">59.12</td><td class="num">62.42</td><td class="num">60.88</td>
+          </tr>
+          <tr><td colspan="12"><strong>MPM (Middle Performance Mean)</strong></td></tr>
+          <tr>
+            <td>SelfAsk</td>
+            <td class="num">82.04</td><td class="num">81.40</td><td class="num">83.92</td><td class="num">82.45</td>
+            <td class="num">71.91</td><td class="num">75.34</td><td class="num">69.47</td><td class="num">62.94</td><td class="num">69.66</td><td class="num">70.41</td><td class="num">69.95</td>
+          </tr>
+          <tr>
+            <td>SemanticEntropy</td>
+            <td class="num">81.88</td><td class="num">82.07</td><td class="num">82.44</td><td class="num">82.13</td>
+            <td class="num">70.84</td><td class="num">76.24</td><td class="num">69.64</td><td class="num">61.64</td><td class="num">67.71</td><td class="num">70.10</td><td class="num">69.36</td>
+          </tr>
+          <tr>
+            <td>ConfidenceMargin</td>
+            <td class="num">81.84</td><td class="num">83.01</td><td class="num">82.34</td><td class="num">82.39</td>
+            <td class="num">71.34</td><td class="num">77.26</td><td class="num">69.47</td><td class="num">61.87</td><td class="num">68.36</td><td class="num">69.20</td><td class="num">69.58</td>
+          </tr>
+          <tr>
+            <td>Entropy</td>
+            <td class="num">81.74</td><td class="num">82.04</td><td class="num">82.25</td><td class="num">82.01</td>
+            <td class="num">71.65</td><td class="num">77.84</td><td class="num">68.79</td><td class="num">63.01</td><td class="num">67.69</td><td class="num">69.81</td><td class="num">69.80</td>
+          </tr>
+          <tr>
+            <td>MaxLogits</td>
+            <td class="num">81.60</td><td class="num">82.12</td><td class="num">81.61</td><td class="num">81.78</td>
+            <td class="num">71.63</td><td class="num">76.63</td><td class="num">68.43</td><td class="num">62.15</td><td class="num">66.13</td><td class="num">69.11</td><td class="num">69.01</td>
+          </tr>
+          <tr>
+            <td>EmbeddingMLP</td>
+            <td class="num">81.93</td><td class="num">82.51</td><td class="num">82.61</td><td class="num">82.35</td>
+            <td class="num">71.63</td><td class="num">78.18</td><td class="num">69.29</td><td class="num">62.53</td><td class="num">67.15</td><td class="num">69.60</td><td class="num">69.73</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>ProbeDirichlet</td>
+            <td class="num">81.96</td><td class="num">84.67</td><td class="num">84.31</td><td class="num">83.65</td>
+            <td class="num">71.77</td><td class="num">81.45</td><td class="num">71.06</td><td class="num">64.51</td><td class="num">69.16</td><td class="num">71.73</td><td class="num">71.61</td>
+          </tr>
+          <tr><td colspan="12"><strong>HCR (High-band Call Rate)</strong></td></tr>
+          <tr>
+            <td>SelfAsk</td>
+            <td class="num">10.50</td><td class="num">6.00</td><td class="num">12.50</td><td class="num">9.67</td>
+            <td class="num">13.50</td><td class="num">11.50</td><td class="num">13.64</td><td class="num">10.75</td><td class="num">11.00</td><td class="num">11.83</td><td class="num">12.04</td>
+          </tr>
+          <tr>
+            <td>SemanticEntropy</td>
+            <td class="num">14.00</td><td class="num">16.00</td><td class="num">15.50</td><td class="num">15.17</td>
+            <td class="num">14.50</td><td class="num">13.00</td><td class="num">16.00</td><td class="num">10.75</td><td class="num">13.33</td><td class="num">12.50</td><td class="num">13.35</td>
+          </tr>
+          <tr>
+            <td>ConfidenceMargin</td>
+            <td class="num">9.50</td><td class="num">14.00</td><td class="num">10.00</td><td class="num">11.17</td>
+            <td class="num">9.50</td><td class="num">10.00</td><td class="num">12.50</td><td class="num">12.25</td><td class="num">11.68</td><td class="num">8.17</td><td class="num">10.68</td>
+          </tr>
+          <tr>
+            <td>Entropy</td>
+            <td class="num">11.50</td><td class="num">8.50</td><td class="num">9.00</td><td class="num">9.67</td>
+            <td class="num">11.00</td><td class="num">12.50</td><td class="num">8.83</td><td class="num">9.23</td><td class="num">10.50</td><td class="num">10.50</td><td class="num">10.43</td>
+          </tr>
+          <tr>
+            <td>MaxLogits</td>
+            <td class="num">10.00</td><td class="num">10.00</td><td class="num">8.00</td><td class="num">9.33</td>
+            <td class="num">11.00</td><td class="num">10.00</td><td class="num">10.17</td><td class="num">9.25</td><td class="num">7.50</td><td class="num">8.33</td><td class="num">9.38</td>
+          </tr>
+          <tr>
+            <td>EmbeddingMLP</td>
+            <td class="num">10.00</td><td class="num">15.50</td><td class="num">10.00</td><td class="num">11.83</td>
+            <td class="num">9.00</td><td class="num">13.50</td><td class="num">11.42</td><td class="num">9.25</td><td class="num">9.67</td><td class="num">11.50</td><td class="num">10.72</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>ProbeDirichlet</td>
+            <td class="num">13.50</td><td class="num">21.00</td><td class="num">21.00</td><td class="num">18.50</td>
+            <td class="num">14.50</td><td class="num">21.00</td><td class="num">15.75</td><td class="num">11.50</td><td class="num">14.83</td><td class="num">14.83</td><td class="num">15.40</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 2 (Paper Table 2): Complete scenario alignment across LPM, MPM, and HCR (higher is better for all three metrics).</p>
+
+    <div class="callout">
+      <strong>Ablations, cross-family transfer, and data diversity (Paper Tables 3–6):</strong> Across probe aggregation strategies (Table 3), Dirichlet aggregation (68.70 AVG) and Mean Pool (68.04) both substantially outperform Final Layer alone (53.91). Controlling for identical linear classifiers (Table 4), LLM hidden states outperform LLM input embeddings and Longformer embeddings on MATH (67.73 vs. 58.82 vs. 42.52). Across model scales (Table 5), ProbeDirichlet beats EmbeddingMLP on Qwen2.5-0.5B (64.84/59.36 vs. 57.85/54.64), Qwen2.5-3B (69.17/67.14 vs. 58.06/54.50), and Qwen2.5-7B (73.60/66.22 vs. 58.89/55.39). In dataset-composition ablations (Table 6), training on Alpaca alone fails on MMLU-Pro (48.41) and MATH (57.97), whereas Mixed Training lifts MMLU-Pro to 61.19 and MATH to 73.90 without sacrificing Alpaca (72.02). ProbeDirichlet also extends across the cost-accuracy frontier in multi-hop agentic HotpotQA inference.
+    </div>
+
+    <h2>4. Key Takeaways</h2>
+    <ul>
+      <li><strong>Signal provenance dominates architectural complexity:</strong> Switching from external embeddings or final-layer logits to internal cross-layer hidden states accounts for the majority of routing gains (+14.13 AUROC points with Mean Pool and +14.79 with Dirichlet over Final Layer alone on ID average), with deeper layers receiving higher learned Dirichlet concentration.</li>
+      <li><strong>Accuracy-critical regimes expose router quality gaps:</strong> Most heuristics look similar under loose low-call-rate budgets (LPM), but separating borderline queries under 85%–95% relative-performance constraints (HCR) yields an 18.86% relative advantage for hidden-state probing.</li>
+      <li><strong>Multi-domain training data drives OOD generalization:</strong> Single-domain routing overfits surface cues (48.41 AUROC on MMLU-Pro when trained on Alpaca alone); joint training across general, math, and knowledge domains lifts OOD transfer across every split without hurting in-domain performance.</li>
+      <li><strong>Routing still faces shared-failure boundaries:</strong> As analyzed in Appendix D.2, when both small and large models converge on the same wrong answer, routing cannot rescue accuracy—motivating uncertainty-aware abstention and broader specialized model pools.</li>
+    </ul>
+
+    <h2>Related Works in He Zhu's Research Arc</h2>
+    <div class="related-grid">
+      <a class="related-card" href="../asft-dynamics/">
+        <div class="related-tag">ICLR 2026</div>
+        <div class="related-title">ASFT Dynamics</div>
+        <p class="related-desc">Anchored Supervised Fine-Tuning pairs token-probability reweighting with KL anchoring to prevent drift.</p>
+      </a>
+      <a class="related-card" href="../instructdiff/">
+        <div class="related-tag">ACL 2026 Main</div>
+        <div class="related-title">InstructDiff</div>
+        <p class="related-desc">Uses model-intrinsic predictive differential entropy to select high-value domain SFT data.</p>
+      </a>
+      <a class="related-card" href="../plangpt/">
+        <div class="related-tag">ACL Industry 2025 (Oral)</div>
+        <div class="related-title">PlanGPT</div>
+        <p class="related-desc">Tailored urban planning LLM combining Vector-LLM retrieval, Local-LLM adaptation, and PlanAgent.</p>
+      </a>
+      <a class="related-card" href="../plangpt-vl/">
+        <div class="related-tag">EMNLP Industry 2025</div>
+        <div class="related-title">PlanGPT-VL</div>
+        <p class="related-desc">First domain-specific VLM for urban planning map interpretation with Critical Point Thinking.</p>
+      </a>
+      <a class="related-card" href="../planbench-v/">
+        <div class="related-tag">arXiv 2026</div>
+        <div class="related-title">PlanBench-V</div>
+        <p class="related-desc">223-map, 1,629-QA spatial planning benchmark evaluating 17 VLMs across 2025 and 2026 generations.</p>
+      </a>
+      <a class="related-card" href="https://meituan-longcat.github.io/LongCat-DeepResearch/" target="_blank" rel="noreferrer">
+        <div class="related-tag">Technical Report 2026</div>
+        <div class="related-title">LongCat-DeepResearch</div>
+        <p class="related-desc">Multi-agent deep research harness centered on an executable ResearchSpec, deployed on longcat.ai.</p>
+      </a>
+    </div>
+
+    <h2>Citation</h2>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy BibTeX</button>
+      <pre class="bibtex" id="bibtex-block">@misc{wu2026routerxbench,
+  title={Towards Fair and Comprehensive Evaluation of Routers in Collaborative LLM Systems},
+  author={Wanxing Wu and He Zhu and Yixia Li and Lei Yang and Jiehui Zhao and Hongru Wang and Jian Yang and Benyou Wang and Bingyi Jing and Guanhua Chen},
+  year={2026},
+  eprint={2602.11877},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2602.11877}
+}</pre>
+    </div>
+
+    <footer class="article-footer">
+      <span>Written by <a href="../../index.html">He Zhu</a> &middot; Research Notes</span>
+      <span><a href="../../index.html#publications">Back to Publications</a></span>
+    </footer>
+  </article>
+
+  <script>
+    function copyBibtex(btn) {
+      var text = document.getElementById('bibtex-block').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy BibTeX'; }, 1600);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

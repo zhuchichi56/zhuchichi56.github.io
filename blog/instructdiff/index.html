@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InstructDiff: Domain-Adaptive Data Selection via Contrastive Entropy (ACL 2026 Main) | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="InstructDiff (ACL 2026 Main) selects SFT data via contrastive/differential entropy between a base model and a 10%-warmup calibrated model after bi-directional NLL filtering. Using 10-20% of data, it improves over full training by +17% on math, +52% on general tasks, +6.2% on medical QA, and +4.9% on code.">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/instructdiff/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="InstructDiff: Domain-Adaptive Data Selection via Contrastive Entropy for Efficient LLM Fine-Tuning">
+  <meta property="og:description" content="ACL 2026 Main. A unified contrastive/differential-entropy data selection framework surpassing full-dataset SFT across math (+17%), general (+52%), medical (+6.2%), and code (+4.9%) using 10-20% of training data.">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/instructdiff/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/assets/papers/instructdiff.jpg">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="InstructDiff: Domain-Adaptive Data Selection via Contrastive Entropy (ACL 2026 Main)">
+  <meta name="twitter:description" content="Comparing base and warmup-calibrated entropy adapts automatically across reasoning and general SFT domains, outperforming full training with 10-20% of data.">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/assets/papers/instructdiff.jpg">
+
+  <meta name="citation_title" content="InstructDiff: Domain-Adaptive Data Selection via Contrastive Entropy for Efficient LLM Fine-Tuning">
+  <meta name="citation_author" content="Junyou Su">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Xiao Luo">
+  <meta name="citation_author" content="Liyu Zhang">
+  <meta name="citation_author" content="Hong-Yu Zhou">
+  <meta name="citation_author" content="Yun Chen">
+  <meta name="citation_author" content="Peng Li">
+  <meta name="citation_author" content="Yang Liu">
+  <meta name="citation_author" content="Guanhua Chen">
+  <meta name="citation_publication_date" content="2026/07">
+  <meta name="citation_conference_title" content="Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)">
+  <meta name="citation_firstpage" content="10630">
+  <meta name="citation_lastpage" content="10648">
+  <meta name="citation_doi" content="10.18653/v1/2026.acl-long.486">
+  <meta name="citation_arxiv_id" content="2601.23006">
+  <meta name="citation_pdf_url" content="https://aclanthology.org/2026.acl-long.486.pdf">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ScholarlyArticle",
+        "@id": "https://aclanthology.org/2026.acl-long.486/",
+        "name": "InstructDiff: Domain-Adaptive Data Selection via Contrastive Entropy for Efficient LLM Fine-Tuning",
+        "alternateName": "InstructDiff: Domain-Adaptive Data Selection via Differential Entropy for Efficient LLM Fine-Tuning",
+        "url": "https://aclanthology.org/2026.acl-long.486/",
+        "sameAs": [
+          "https://arxiv.org/abs/2601.23006",
+          "https://doi.org/10.18653/v1/2026.acl-long.486",
+          "https://github.com/zhuchichi56/Instruct-diff"
+        ],
+        "identifier": "10.18653/v1/2026.acl-long.486",
+        "author": [
+          { "@type": "Person", "name": "Junyou Su" },
+          { "@id": "https://zhuchichi56.github.io/#person", "@type": "Person", "name": "He Zhu", "url": "https://zhuchichi56.github.io/" },
+          { "@type": "Person", "name": "Xiao Luo" },
+          { "@type": "Person", "name": "Liyu Zhang" },
+          { "@type": "Person", "name": "Hong-Yu Zhou" },
+          { "@type": "Person", "name": "Yun Chen" },
+          { "@type": "Person", "name": "Peng Li" },
+          { "@type": "Person", "name": "Yang Liu" },
+          { "@type": "Person", "name": "Guanhua Chen" }
+        ],
+        "datePublished": "2026-07",
+        "isPartOf": {
+          "@type": "Event",
+          "name": "Annual Meeting of the Association for Computational Linguistics (ACL 2026 Main)"
+        },
+        "description": "InstructDiff operationalizes contrastive (differential) entropy between a pre-trained base model and a warmup-calibrated reference model, combined with bi-directional NLL filtering, to select domain-adaptive SFT subsets that outperform full-data fine-tuning across math, general, medical, and code domains using 10-20% of data."
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://zhuchichi56.github.io/blog/instructdiff/",
+        "headline": "InstructDiff: Domain-Adaptive Data Selection via Contrastive Entropy for Efficient LLM Fine-Tuning",
+        "description": "Technical walkthrough of InstructDiff (ACL 2026 Main): warmup calibration, bi-directional NLL filtering, lowest contrastive/differential entropy ranking, and empirical results across math, general, medical, and code benchmarks.",
+        "url": "https://zhuchichi56.github.io/blog/instructdiff/",
+        "image": "https://zhuchichi56.github.io/assets/papers/instructdiff.jpg",
+        "inLanguage": "en",
+        "datePublished": "2026-07",
+        "author": { "@id": "https://zhuchichi56.github.io/#person" },
+        "about": { "@id": "https://aclanthology.org/2026.acl-long.486/" },
+        "keywords": [
+          "InstructDiff",
+          "Data Selection",
+          "Contrastive Entropy",
+          "Differential Entropy",
+          "Supervised Fine-Tuning",
+          "LLM Post-Training",
+          "ACL 2026"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <link rel="stylesheet" href="../paper-blog.css">
+</head>
+<body>
+  <nav class="topbar" aria-label="Primary navigation">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="../../index.html">He Zhu</a>
+      <div class="topbar-links">
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#blog">Blog</a>
+        <a href="https://arxiv.org/abs/2601.23006" target="_blank" rel="noreferrer">Paper</a>
+        <a href="https://github.com/zhuchichi56/Instruct-diff" target="_blank" rel="noreferrer">Code</a>
+      </div>
+    </div>
+  </nav>
+
+  <article>
+    <header>
+      <div class="kicker-row">
+        <span class="pill pill-venue">ACL 2026 Main</span>
+        <span class="pill">Data Selection &amp; SFT</span>
+        <span class="pill">arXiv:2601.23006</span>
+      </div>
+      <h1>InstructDiff: Domain-Adaptive Data Selection via Contrastive Entropy for Efficient LLM Fine-Tuning</h1>
+      <p class="subtitle">Why comparing token-level entropy between a base model and a lightly calibrated model yields a single selection rule across reasoning, general instruction-following, medical QA, and code generation (arXiv preprint title: <em>Differential Entropy</em>).</p>
+      <p class="authors">
+        Junyou Su<sup>1*</sup>, <strong>He Zhu</strong><sup>1*†</sup>, Xiao Luo<sup>2</sup>, Liyu Zhang<sup>1</sup>, Hong-Yu Zhou<sup>3</sup>, Yun Chen<sup>4</sup>, Peng Li<sup>3</sup>, Yang Liu<sup>3</sup>, Guanhua Chen<sup>5†</sup>
+        <br>
+        <span><sup>1</sup>Peking University &middot; <sup>2</sup>University of Wisconsin-Madison &middot; <sup>3</sup>Tsinghua University &middot; <sup>4</sup>SUFE &middot; <sup>5</sup>SUSTech &middot; <sup>*</sup>Equal contribution &middot; <sup>†</sup>Corresponding authors</span>
+      </p>
+      <div class="resource-bar">
+        <a class="btn btn-primary" href="https://aclanthology.org/2026.acl-long.486/" target="_blank" rel="noreferrer">ACL Anthology</a>
+        <a class="btn" href="https://arxiv.org/abs/2601.23006" target="_blank" rel="noreferrer">arXiv:2601.23006</a>
+        <a class="btn" href="https://github.com/zhuchichi56/Instruct-diff" target="_blank" rel="noreferrer">GitHub Code</a>
+        <a class="btn" href="#citation">Cite</a>
+      </div>
+    </header>
+
+    <section class="tldr-box" aria-label="TL;DR summary">
+      <div class="tldr-label">TL;DR</div>
+      <p>
+        Supervised fine-tuning (SFT) on full post-training corpora is costly and faces diminishing returns, while prior data selection methods remain domain-specific: criteria effective for general instruction-following degrade on reasoning tasks, and vice versa. <strong>InstructDiff</strong> selects samples using distributional shifts between a base model $\pi_{\text{base}}$ and a reference model $\pi_{\text{inst}}$ fine-tuned on a 10% random warmup subset. After bi-directional NLL difference ($\Delta \text{NLL}$) filtering removes redundant (bottom 10%) and incomprehensible (top 10%) extremes, InstructDiff retains samples with the lowest differential entropy $\Delta H = H_{\text{base}} - H_{\text{inst}}$. This single rule adapts automatically across domains—negative $\Delta H$ (cognitive expansion) for math and small positive $\Delta H$ (cognitive compression) for general and medical QA. Using 10% of data (20% for code), InstructDiff surpasses full training across all four domains: <strong>31.63 vs. 27.05 (+17%)</strong> on math, <strong>7.47 vs. 4.93 (+52%)</strong> on general tasks, <strong>56.42 vs. 53.14 (+6.2%)</strong> on medical QA, and <strong>45.1 vs. 43.0 (+4.9%)</strong> on code.
+      </p>
+      <div class="stat-strip">
+        <div class="stat-card">
+          <div class="stat-value">31.63 (+17%)</div>
+          <div class="stat-label">Math Avg (Qwen2.5-7B, 10% data vs. 27.05 Full)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">7.47 (+52%)</div>
+          <div class="stat-label">General Avg (LLaMA3-8B, 10% data vs. 4.93 Full)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">56.42 (+6.2%)</div>
+          <div class="stat-label">Medical QA Avg (LLaMA3-8B, 10% data vs. 53.14 Full)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">45.1 (+4.9%)</div>
+          <div class="stat-label">Code Avg (LLaMA3-8B, 20% data vs. 43.0 Full)</div>
+        </div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="../../assets/papers/instructdiff.jpg" alt="InstructDiff pipeline diagram showing warmup calibration, model-state difference computation, bi-directional NLL filtering, differential entropy selection, and iterative refinement">
+      <figcaption>
+        <strong>Overview of the InstructDiff pipeline.</strong> Stage (1) fine-tunes the base model $M_{\text{base}}$ on a random warmup subset $D'_{\text{warm}} \subset D$ to produce a calibration model $M_0$. Stage (2.1) computes per-sample $\Delta\text{NLL}$ and $\Delta H$ between $M_{\text{base}}$ and $M_0$. Stage (2.2) applies bi-directional $\Delta\text{NLL}$ filtering to discard extreme tails and ranks the remaining learnable pool by lowest $\Delta H$ to select $D^0_{\text{gold}}$. Optional iterative refinement updates the calibration model to $M_k$ across rounds.
+      </figcaption>
+    </figure>
+
+    <h2>1. The Problem</h2>
+    <p>
+      As post-training corpora scale toward millions of instruction-response pairs, full-dataset supervised fine-tuning incurs substantial compute costs while mixing redundant or noisy samples into gradient updates. Existing data selection methods address this problem through domain-specific heuristics that do not transfer across task structures. Techniques built for conversational instruction-following—such as IFD, Superfiltering, and response-length heuristics—often fail on mathematical reasoning or specialized QA, whereas diversity-compression methods such as ZIP perform well on medical QA but degrade on code and general chat.
+    </p>
+    <p>
+      Empirically, this cross-domain fragility is visible in Tables 1 and 2 of the paper. On 10k pools, Superfiltering achieves 7.35 average on general instruction-following (surpassing full training at 4.93), yet drops to 38.29 on medical QA (9.58 points below the untrained base model) and 25.31 on math. Conversely, ZIP reaches 54.41 on medical QA but falls to 22.61 on math and 3.84 on general tasks. A static single-model score cannot tell whether a sample lies inside the model's learnable frontier or how fine-tuning changes the model's predictive uncertainty on that task.
+    </p>
+
+    <h2>2. Core Method</h2>
+    <p>
+      InstructDiff frames SFT data selection through distributional changes between the pre-trained base model $\pi_{\text{base}}$ and a minimally instruction-tuned calibration model $\pi_{\text{inst}}$. Given a dataset $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^{N}$ and selection budget $k \ll N$, the pipeline operates in two core stages plus optional iterative refinement.
+    </p>
+
+    <h3>2.1 Model-State Difference Metrics</h3>
+    <p>
+      For each instruction-response pair $(x_i, y_i)$, InstructDiff computes two complementary quantities between $\pi_{\text{base}}$ and $\pi_{\text{inst}}$. First, the length-normalized negative log-likelihood (NLL) difference measures learning signal strength:
+    </p>
+    $$\Delta\text{NLL}_i = \mathcal{L}_{\text{inst}}(x_i, y_i) - \mathcal{L}_{\text{base}}(x_i, y_i), \qquad \mathcal{L}_{\pi}(x, y) = -\frac{1}{|y|} \sum_{t=1}^{|y|} \log \pi_{\theta}(y_t \mid x, y_{&lt;t}).$$
+    <p>
+      Second, the differential entropy $\Delta H_i$ measures how calibration shifts token-level predictive uncertainty:
+    </p>
+    $$\Delta H_i = H_{\text{base}}(x_i, y_i) - H_{\text{inst}}(x_i, y_i), \qquad H_{\pi}(x, y) = -\frac{1}{|y|} \sum_{t=1}^{|y|} \sum_{v \in \mathcal{V}} \pi_{\theta}(v \mid x, y_{&lt;t}) \log \pi_{\theta}(v \mid x, y_{&lt;t}).$$
+    <p>
+      Positive $\Delta H$ indicates uncertainty compression during fine-tuning ($H_{\text{inst}} &lt; H_{\text{base}}$), whereas negative $\Delta H$ indicates uncertainty expansion ($H_{\text{inst}} &gt; H_{\text{base}}$).
+    </p>
+
+    <h3>2.2 Warmup Calibration, Bi-Directional NLL Filtering, and Entropy Ranking</h3>
+    <p>
+      <strong>Stage 1 (Warmup Calibration).</strong> A small random subset $\mathcal{D}_{\text{warmup}} \subset \mathcal{D}$ of size $\alpha \cdot N$ (default $\alpha = 0.1$) is used to lightly fine-tune $\pi_{\text{base}}$ into the initial reference distribution:
+    </p>
+    $$\pi_{\text{inst}}^{(0)} = \arg\min_{\pi} \mathbb{E}_{(x, y) \sim \mathcal{D}_{\text{warmup}}} \left[ -\log \pi_{\theta}(y \mid x) \right].$$
+    <p>
+      <strong>Stage 2 (Distribution-Aware Selection).</strong> Using $\pi_{\text{base}}$ and $\pi_{\text{inst}}^{(0)}$, InstructDiff scores all samples in $\mathcal{D}$ and applies symmetric bi-directional NLL filtering (default $\gamma = 0.1$) to reject both redundant near-duplicates (bottom $\gamma$ percentile) and incomprehensible outliers that risk catastrophic forgetting (top $\gamma$ percentile):
+    </p>
+    $$\mathcal{D}_{\text{filtered}} = \left\{ (x_i, y_i) \in \mathcal{D} : q_{\gamma} \le \Delta\text{NLL}_i \le q_{1-\gamma} \right\}.$$
+    <p>
+      Within $\mathcal{D}_{\text{filtered}}$, InstructDiff selects the $\beta \cdot N$ samples (default $\beta = 0.1$; $\beta = 0.2$ for code) with the <strong>lowest</strong> $\Delta H_i$. Without any manual domain label, this single ranking rule adapts to task structure: on mathematical reasoning, the lowest $\Delta H$ values are negative (entropy increase, corresponding to cognitive expansion over diverse reasoning trajectories); on general instruction-following and medical QA, the lowest $\Delta H$ values are small positive numbers (gentle entropy decrease, corresponding to cognitive compression onto canonical behaviors).
+    </p>
+
+    <h3>2.3 Iterative Refinement</h3>
+    <p>
+      After training $\pi_{\text{inst}}^{(k)}$ on the selected subset $\mathcal{D}^{\prime(k)}$, the updated checkpoint can replace $\pi_{\text{inst}}^{(k-1)}$ as the measuring instrument for round $k+1$:
+    </p>
+    $$\pi_{\text{inst}}^{(k)} = \arg\min_{\pi} \mathbb{E}_{(x, y) \sim \mathcal{D}^{\prime(k)}} \left[ -\log \pi_{\theta}(y \mid x) \right].$$
+    <p>
+      Across all four domains, iteration 2 yields the largest incremental improvement (for example, math rises from 31.63 at iteration 1 to 32.89 at iteration 2, +4.0%), followed by diminishing returns at iteration 3 (33.24, +1.1%).
+    </p>
+
+    <h2>3. Main Empirical Results</h2>
+    <p>
+      InstructDiff is evaluated via full-parameter SFT across four 10k-sample pools: mathematics (NuminaMath on Qwen2.5-7B), general instruction-following (Alpaca on LLaMA3-8B), medical QA (MedCAQA on LLaMA3-8B), and code generation (BigCode on LLaMA3-8B). Tables 1 and 2 reproduce the main comparisons from Tables 1 and 2 of the paper, with deltas relative to the base model shown in parentheses.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Method</th>
+            <th colspan="6" class="num">Math Domain (Qwen2.5-7B / select 10%)</th>
+            <th colspan="3" class="num">General (LLaMA3-8B / select 10%)</th>
+          </tr>
+          <tr>
+            <th class="num">AIME24</th>
+            <th class="num">Math-OAI</th>
+            <th class="num">Minerva</th>
+            <th class="num">Olympiad</th>
+            <th class="num">ACM23</th>
+            <th class="num">Avg</th>
+            <th class="num">AlpacaEval (%)</th>
+            <th class="num">Arena-Hard (%)</th>
+            <th class="num">Avg</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Base Model</td>
+            <td class="num">1.65</td>
+            <td class="num">28.79</td>
+            <td class="num">9.26</td>
+            <td class="num">7.69</td>
+            <td class="num">15.65</td>
+            <td class="num">12.61</td>
+            <td class="num">1.36</td>
+            <td class="num">0.26</td>
+            <td class="num">0.81</td>
+          </tr>
+          <tr>
+            <td>ALL (100%)</td>
+            <td class="num">5.00 (+3.35)</td>
+            <td class="num">57.93 (+29.14)</td>
+            <td class="num">17.83 (+8.57)</td>
+            <td class="num">22.30 (+14.61)</td>
+            <td class="num">32.19 (+16.54)</td>
+            <td class="num">27.05 (+14.44)</td>
+            <td class="num">8.15 (+6.79)</td>
+            <td class="num">1.70 (+1.44)</td>
+            <td class="num">4.93 (+4.12)</td>
+          </tr>
+          <tr>
+            <td>Random</td>
+            <td class="num">5.43 (+3.78)</td>
+            <td class="num">55.41 (+26.62)</td>
+            <td class="num">14.86 (+5.60)</td>
+            <td class="num">20.18 (+12.49)</td>
+            <td class="num">33.13 (+17.48)</td>
+            <td class="num">25.80 (+13.19)</td>
+            <td class="num">5.44 (+4.08)</td>
+            <td class="num">2.18 (+1.92)</td>
+            <td class="num">3.81 (+3.00)</td>
+          </tr>
+          <tr>
+            <td>PPL Min</td>
+            <td class="num">5.63 (+3.98)</td>
+            <td class="num">57.80 (+29.01)</td>
+            <td class="num">16.35 (+7.09)</td>
+            <td class="num">23.68 (+13.99)</td>
+            <td class="num">31.72 (+16.07)</td>
+            <td class="num">27.04 (+14.43)</td>
+            <td class="num">9.20 (+7.84)</td>
+            <td class="num">2.12 (+1.86)</td>
+            <td class="num">5.66 (+4.85)</td>
+          </tr>
+          <tr>
+            <td>Entropy Min</td>
+            <td class="num">5.83 (+4.18)</td>
+            <td class="num">60.74 (+31.95)</td>
+            <td class="num">18.59 (+9.33)</td>
+            <td class="num">27.13 (+19.44)</td>
+            <td class="num">36.72 (+21.07)</td>
+            <td class="num">29.80 (+17.19)</td>
+            <td class="num">10.45 (+9.09)</td>
+            <td class="num">3.51 (+3.25)</td>
+            <td class="num">6.98 (+6.17)</td>
+          </tr>
+          <tr>
+            <td>IFD</td>
+            <td class="num">3.12 (+1.47)</td>
+            <td class="num">50.36 (+21.57)</td>
+            <td class="num">13.98 (+4.72)</td>
+            <td class="num">18.14 (+10.45)</td>
+            <td class="num">24.38 (+8.73)</td>
+            <td class="num">21.99 (+9.38)</td>
+            <td class="num">10.75 (+9.39)</td>
+            <td class="num">2.29 (+2.03)</td>
+            <td class="num">6.52 (+5.71)</td>
+          </tr>
+          <tr>
+            <td>SelectIT</td>
+            <td class="num">4.15 (+2.50)</td>
+            <td class="num">52.86 (+24.07)</td>
+            <td class="num">15.06 (+5.80)</td>
+            <td class="num">20.29 (+12.60)</td>
+            <td class="num">29.38 (+13.73)</td>
+            <td class="num">24.35 (+11.74)</td>
+            <td class="num">7.84 (+6.48)</td>
+            <td class="num">2.34 (+2.08)</td>
+            <td class="num">5.09 (+4.28)</td>
+          </tr>
+          <tr>
+            <td>ZIP</td>
+            <td class="num">4.15 (+2.50)</td>
+            <td class="num">50.30 (+21.51)</td>
+            <td class="num">12.23 (+2.97)</td>
+            <td class="num">16.69 (+8.99)</td>
+            <td class="num">30.00 (+14.35)</td>
+            <td class="num">22.61 (+10.00)</td>
+            <td class="num">6.90 (+5.54)</td>
+            <td class="num">0.78 (+0.52)</td>
+            <td class="num">3.84 (+3.03)</td>
+          </tr>
+          <tr>
+            <td>Superfiltering</td>
+            <td class="num">4.80 (+3.15)</td>
+            <td class="num">55.55 (+26.76)</td>
+            <td class="num">14.06 (+4.80)</td>
+            <td class="num">21.38 (+13.69)</td>
+            <td class="num">30.78 (+15.13)</td>
+            <td class="num">25.31 (+12.70)</td>
+            <td class="num">12.08 (+10.72)</td>
+            <td class="num">2.61 (+2.35)</td>
+            <td class="num">7.35 (+6.54)</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>InstructDiff (Ours)</td>
+            <td class="num">7.71 (+6.06)</td>
+            <td class="num">61.79 (+33.00)</td>
+            <td class="num">21.42 (+12.16)</td>
+            <td class="num">26.94 (+19.25)</td>
+            <td class="num">40.31 (+24.66)</td>
+            <td class="num">31.63 (+19.02)</td>
+            <td class="num">12.09 (+10.73)</td>
+            <td class="num">2.84 (+2.58)</td>
+            <td class="num">7.47 (+6.66)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 1 (from Paper Table 1): Math (Qwen2.5-7B, 10% of 10k NuminaMath) and General instruction-following (LLaMA3-8B, 10% of 10k Alpaca) results. Values in parentheses denote change relative to the Base Model.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Method</th>
+            <th colspan="4" class="num">Medical (LLaMA3-8B / select 10%)</th>
+            <th colspan="6" class="num">Code (LLaMA3-8B / select 20%)</th>
+          </tr>
+          <tr>
+            <th class="num">MedQA</th>
+            <th class="num">MMLU</th>
+            <th class="num">MedMCQA</th>
+            <th class="num">Avg</th>
+            <th class="num">HumanEval</th>
+            <th class="num">HumanEval+</th>
+            <th class="num">MBPP</th>
+            <th class="num">MBPP+</th>
+            <th class="num">Bigcode</th>
+            <th class="num">Avg</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Base Model</td>
+            <td class="num">43.60</td>
+            <td class="num">51.04</td>
+            <td class="num">48.98</td>
+            <td class="num">47.87</td>
+            <td class="num">40.2</td>
+            <td class="num">33.5</td>
+            <td class="num">55.3</td>
+            <td class="num">46.3</td>
+            <td class="num">22.5</td>
+            <td class="num">39.6</td>
+          </tr>
+          <tr>
+            <td>ALL (100%)</td>
+            <td class="num">49.96 (+6.36)</td>
+            <td class="num">61.04 (+10.00)</td>
+            <td class="num">48.41 (-0.57)</td>
+            <td class="num">53.14 (+5.27)</td>
+            <td class="num">44.5 (+4.3)</td>
+            <td class="num">35.4 (+1.9)</td>
+            <td class="num">59.8 (+4.5)</td>
+            <td class="num">49.7 (+3.4)</td>
+            <td class="num">25.8 (+3.3)</td>
+            <td class="num">43.0 (+3.4)</td>
+          </tr>
+          <tr>
+            <td>Random</td>
+            <td class="num">45.95 (+2.35)</td>
+            <td class="num">54.22 (+3.18)</td>
+            <td class="num">40.11 (-8.87)</td>
+            <td class="num">46.76 (-1.11)</td>
+            <td class="num">42.1 (+1.9)</td>
+            <td class="num">33.5 (-0.0)</td>
+            <td class="num">57.7 (+2.4)</td>
+            <td class="num">47.9 (+1.6)</td>
+            <td class="num">22.9 (+0.4)</td>
+            <td class="num">40.8 (+1.2)</td>
+          </tr>
+          <tr>
+            <td>Entropy Min</td>
+            <td class="num">36.76 (-6.84)</td>
+            <td class="num">42.24 (-8.80)</td>
+            <td class="num">34.23 (-14.75)</td>
+            <td class="num">37.74 (-10.13)</td>
+            <td class="num">46.3 (+6.1)</td>
+            <td class="num">39.0 (+5.5)</td>
+            <td class="num">58.7 (+3.4)</td>
+            <td class="num">46.3 (-0.0)</td>
+            <td class="num">23.4 (+0.9)</td>
+            <td class="num">42.7 (+3.1)</td>
+          </tr>
+          <tr>
+            <td>IFD</td>
+            <td class="num">43.13 (-0.47)</td>
+            <td class="num">48.27 (-2.77)</td>
+            <td class="num">42.36 (-6.62)</td>
+            <td class="num">44.59 (-3.28)</td>
+            <td class="num">40.9 (+0.7)</td>
+            <td class="num">34.1 (+0.6)</td>
+            <td class="num">51.6 (-3.7)</td>
+            <td class="num">40.7 (-5.6)</td>
+            <td class="num">18.2 (-4.3)</td>
+            <td class="num">37.1 (-2.5)</td>
+          </tr>
+          <tr>
+            <td>SelectIT</td>
+            <td class="num">46.11 (+2.51)</td>
+            <td class="num">46.84 (-4.20)</td>
+            <td class="num">35.93 (-13.05)</td>
+            <td class="num">42.96 (-4.91)</td>
+            <td class="num">48.2 (+8.0)</td>
+            <td class="num">38.4 (+4.9)</td>
+            <td class="num">60.6 (+5.3)</td>
+            <td class="num">51.9 (+5.6)</td>
+            <td class="num">23.0 (+0.5)</td>
+            <td class="num">44.4 (+4.8)</td>
+          </tr>
+          <tr>
+            <td>ZIP</td>
+            <td class="num">51.53 (+7.93)</td>
+            <td class="num">62.87 (+11.83)</td>
+            <td class="num">48.84 (-0.14)</td>
+            <td class="num">54.41 (+6.54)</td>
+            <td class="num">38.4 (-1.8)</td>
+            <td class="num">32.9 (-0.6)</td>
+            <td class="num">59.3 (+4.0)</td>
+            <td class="num">50.3 (+4.0)</td>
+            <td class="num">16.0 (-6.5)</td>
+            <td class="num">39.4 (-0.2)</td>
+          </tr>
+          <tr>
+            <td>Superfiltering</td>
+            <td class="num">41.63 (-1.97)</td>
+            <td class="num">41.15 (-9.89)</td>
+            <td class="num">32.08 (-16.90)</td>
+            <td class="num">38.29 (-9.58)</td>
+            <td class="num">43.3 (+3.1)</td>
+            <td class="num">34.8 (+1.3)</td>
+            <td class="num">54.2 (-1.1)</td>
+            <td class="num">44.2 (-2.1)</td>
+            <td class="num">20.6 (-1.9)</td>
+            <td class="num">39.4 (-0.2)</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>InstructDiff (Ours)</td>
+            <td class="num">54.67 (+11.07)</td>
+            <td class="num">64.48 (+13.44)</td>
+            <td class="num">50.11 (+1.13)</td>
+            <td class="num">56.42 (+8.55)</td>
+            <td class="num">48.2 (+8.0)</td>
+            <td class="num">40.9 (+7.4)</td>
+            <td class="num">60.6 (+5.3)</td>
+            <td class="num">50.0 (+3.7)</td>
+            <td class="num">25.7 (+3.2)</td>
+            <td class="num">45.1 (+5.5)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 2 (from Paper Table 2): Medical QA (LLaMA3-8B, 10% of 10k MedCAQA) and Code generation (LLaMA3-8B, 20% of 10k BigCode) results.</p>
+
+    <h3>Ablations, Scaling, and Weak-to-Strong Calibration</h3>
+    <ul>
+      <li><strong>Bi-directional NLL filtering is essential (Paper Table 3):</strong> Removing $\Delta\text{NLL}$ filtering reduces scores across every domain—Math drops 2.59 points (31.69 to 29.10), General (AlpacaEval LC) drops 1.66 points (12.09 to 10.43), Medical drops 5.56 points (56.42 to 50.86), and Code drops 4.9 points (45.1 to 40.2).</li>
+      <li><strong>10% warmup ratio balances calibration quality and cost (Paper Table 4):</strong> On math, 1% warmup yields 25.03 Avg, 10% peaks at 31.63 Avg, 20% achieves 31.22 Avg, and 50% degrades to 29.59 Avg (5-seed warmup robustness in ACL 2026 Table 5: 31.06 &plusmn; 0.92).</li>
+      <li><strong>Scaling to 100k pools (ACL 2026 Table 6 / arXiv Table 5):</strong> Selecting 10% from 100k math samples reaches 29.80 Avg versus 27.94 for random-10% (+6.7% relative), 27.51 for Superfilter, and 27.16 for full-100k training (+9.7% relative). On the 52k general pool, 10% selection reaches 8.01 Avg versus 7.34 for full training (+9.1%) and 7.20 for random (+11.3%).</li>
+      <li><strong>Weak-to-strong calibration within a model family (ACL 2026 Table 7 / arXiv Table 6):</strong> Calibrating with Qwen2.5-0.5B to select math data for Qwen2.5-7B reaches 28.4 Avg (+10.1% over random at 25.80), retaining 89.8% of same-size 7B calibration performance (31.63) while cutting warmup compute by up to 14&times; by parameter ratio.</li>
+    </ul>
+
+    <h2>4. Key Takeaways</h2>
+    <ol>
+      <li><strong>Relative distributional shift beats static single-model scores.</strong> Static entropy min works reasonably on math (29.80) but collapses on medical QA (37.74, -10.13 vs. base). Measuring $\Delta H$ between $\pi_{\text{base}}$ and $\pi_{\text{inst}}$ automatically aligns selection with each domain's learning trajectory.</li>
+      <li><strong>Filtering both tails of $\Delta\text{NLL}$ isolates the learnable frontier.</strong> Dropping redundant easy samples and unlearnable outliers is necessary before ranking by differential entropy; without it, every domain drops between 1.66 and 5.56 points.</li>
+      <li><strong>Same-family small models provide low-cost calibration proxies.</strong> Cross-model overlap is high within a family (64% recall between Qwen2.5-7B and 14B) but low across families (~15%), making smaller models from the same family practical warmup calibrators.</li>
+      <li><strong>Two refinement rounds capture most iterative gain.</strong> Updating the calibration model once after initial selection adds +4.0% on math (31.63 to 32.89), while a third round adds +1.1% (33.24).</li>
+    </ol>
+
+    <h2>Related Works in He Zhu's Research Arc</h2>
+    <div class="related-grid">
+      <a class="related-card" href="../aligndiff/">
+        <div class="related-tag">EMNLP 2026 Findings</div>
+        <div class="related-title">AlignDiff</div>
+        <p class="related-desc">Extends model-intrinsic differential signals from SFT to preference data filtering via Alignment Discrepancy and ANG.</p>
+      </a>
+      <a class="related-card" href="../asft-dynamics/">
+        <div class="related-tag">ICLR 2026</div>
+        <div class="related-title">ASFT Dynamics</div>
+        <p class="related-desc">Pairs token-probability reweighting with lightweight KL anchoring to prevent distributional drift during SFT.</p>
+      </a>
+      <a class="related-card" href="../fanno/">
+        <div class="related-tag">ACL Findings 2025</div>
+        <div class="related-title">FANNO</div>
+        <p class="related-desc">Synthesizes 10k high-quality instruction pairs from unlabeled web documents using only an open-source 8B teacher.</p>
+      </a>
+      <a class="related-card" href="../tag-instruct/">
+        <div class="related-tag">ACL Findings 2025</div>
+        <div class="related-title">Tag-Instruct</div>
+        <p class="related-desc">Controls instruction complexity by compressing prompts into discrete tags and expanding them with Shapley-guided DPO.</p>
+      </a>
+      <a class="related-card" href="../routerxbench/">
+        <div class="related-tag">Preprint 2026</div>
+        <div class="related-title">RouterXBench</div>
+        <p class="related-desc">Evaluates routing algorithms in collaborative multi-LLM systems under fair, controlled cost-accuracy protocols.</p>
+      </a>
+      <a class="related-card" href="https://meituan-longcat.github.io/LongCat-DeepResearch/" target="_blank" rel="noreferrer">
+        <div class="related-tag">Technical Report 2026</div>
+        <div class="related-title">LongCat-DeepResearch</div>
+        <p class="related-desc">Multi-agent deep research harness centered on an executable ResearchSpec, deployed in production on longcat.ai.</p>
+      </a>
+    </div>
+
+    <h2 id="citation">Citation</h2>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy BibTeX</button>
+      <pre class="bibtex" id="bibtex-code">@inproceedings{su-etal-2026-instructdiff,
+    title = "{I}nstruct{D}iff: Domain-Adaptive Data Selection via Contrastive Entropy for Efficient {LLM} Fine-Tuning",
+    author = "Su, Junyou  and
+      Zhu, He  and
+      Luo, Xiao  and
+      Zhang, Liyu  and
+      Zhou, Hong-Yu  and
+      Chen, Yun  and
+      Li, Peng  and
+      Liu, Yang  and
+      Chen, Guanhua",
+    editor = "Liakata, Maria  and
+      Moreira, Viviane P.  and
+      Zhang, Jiajun  and
+      Jurgens, David",
+    booktitle = "Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+    month = jul,
+    year = "2026",
+    address = "San Diego, California, United States",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.acl-long.486/",
+    doi = "10.18653/v1/2026.acl-long.486",
+    pages = "10630--10648",
+    ISBN = "979-8-89176-390-6"
+}</pre>
+    </div>
+
+    <footer class="article-footer">
+      <span>Written by <a href="../../index.html">He Zhu</a> &middot; Peking University &amp; Meituan LongCat</span>
+      <span><a href="../../index.html#publications">All Publications</a> &middot; <a href="../../index.html#blog">All Research Notes</a></span>
+    </footer>
+  </article>
+
+  <script>
+    function copyBibtex(btn) {
+      var text = document.getElementById("bibtex-code").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = "Copied";
+          setTimeout(function() { btn.textContent = "Copy BibTeX"; }, 1800);
+        });
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        btn.textContent = "Copied";
+        setTimeout(function() { btn.textContent = "Copy BibTeX"; }, 1800);
+      }
+    }
+  </script>
+</body>
+</html>

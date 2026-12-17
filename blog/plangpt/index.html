@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlanGPT: Enhancing Urban Planning with a Tailored Agent Framework (ACL Industry 2025 Oral) | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="PlanGPT (ACL Industry 2025 Oral) is the first specialized LLM agent framework for urban planning, combining PlanRAG (Plan-Emb/Plan-HS), PlanLLM two-stage adaptation, and PlanAgent tool use—reaching 83.34 human score and 76.3 AVG on Qwen2.5-7B.">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/plangpt/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="PlanGPT: Enhancing Urban Planning with a Tailored Agent Framework">
+  <meta property="og:description" content="ACL Industry 2025 (Oral). A domain-specific LLM agent framework combining PlanRAG (Plan-Emb + Plan-HS), two-stage PlanLLM adaptation, and PlanAgent for urban planning workflows.">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/plangpt/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/assets/papers/plangpt.jpg">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PlanGPT: Enhancing Urban Planning with a Tailored Agent Framework">
+  <meta name="twitter:description" content="ACL Industry 2025 (Oral). Customized retrieval (PlanRAG: Plan-Emb + Plan-HS), two-stage PlanLLM adaptation, and PlanAgent for urban and spatial planning.">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/assets/papers/plangpt.jpg">
+
+  <meta name="citation_title" content="PlanGPT: Enhancing Urban Planning with a Tailored Agent Framework">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Guanhua Chen">
+  <meta name="citation_author" content="Wenjia Zhang">
+  <meta name="citation_publication_date" content="2025/07">
+  <meta name="citation_conference_title" content="Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 6: Industry Track)">
+  <meta name="citation_firstpage" content="764">
+  <meta name="citation_lastpage" content="783">
+  <meta name="citation_doi" content="10.18653/v1/2025.acl-industry.54">
+  <meta name="citation_arxiv_id" content="2402.19273">
+  <meta name="citation_pdf_url" content="https://aclanthology.org/2025.acl-industry.54.pdf">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ScholarlyArticle",
+        "@id": "https://aclanthology.org/2025.acl-industry.54/",
+        "name": "PlanGPT: Enhancing Urban Planning with a Tailored Agent Framework",
+        "headline": "PlanGPT: Enhancing Urban Planning with a Tailored Agent Framework",
+        "alternateName": "PlanGPT",
+        "url": "https://aclanthology.org/2025.acl-industry.54/",
+        "sameAs": [
+          "https://arxiv.org/abs/2402.19273",
+          "https://plangpt.github.io/",
+          "https://doi.org/10.18653/v1/2025.acl-industry.54"
+        ],
+        "identifier": "10.18653/v1/2025.acl-industry.54",
+        "datePublished": "2025-07",
+        "isPartOf": {
+          "@type": "Event",
+          "name": "ACL 2025 Industry Track (Oral)"
+        },
+        "author": [
+          { "@id": "https://zhuchichi56.github.io/#person" },
+          { "@type": "Person", "name": "Guanhua Chen" },
+          { "@type": "Person", "name": "Wenjia Zhang" }
+        ],
+        "description": "The first specialized large language model agent framework tailored for urban and spatial planning, integrating PlanRAG (Plan-Emb and Plan-HS hierarchical retrieval), two-stage PlanLLM adaptation, and PlanAgent tool orchestration."
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://zhuchichi56.github.io/blog/plangpt/",
+        "headline": "PlanGPT: Enhancing Urban Planning with a Tailored Agent Framework",
+        "description": "Research summary of PlanGPT (ACL Industry 2025 Oral): PlanRAG hierarchical retrieval (Plan-Emb + Plan-HS), two-stage PlanLLM adaptation, PlanAgent orchestration, and empirical results across planning tasks and knowledge exams.",
+        "url": "https://zhuchichi56.github.io/blog/plangpt/",
+        "image": "https://zhuchichi56.github.io/assets/papers/plangpt.jpg",
+        "datePublished": "2025-07",
+        "inLanguage": "en",
+        "author": { "@id": "https://zhuchichi56.github.io/#person" },
+        "about": { "@id": "https://aclanthology.org/2025.acl-industry.54/" },
+        "keywords": [
+          "PlanGPT",
+          "Urban Planning LLM",
+          "PlanRAG",
+          "Plan-Emb",
+          "Plan-HS",
+          "PlanAgent",
+          "PlanEval",
+          "ACL Industry 2025 Oral"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <link rel="stylesheet" href="../paper-blog.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="../../index.html">He Zhu</a>
+      <nav class="topbar-links" aria-label="Primary navigation">
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#blog">Blog</a>
+        <a href="https://arxiv.org/abs/2402.19273" target="_blank" rel="noreferrer">arXiv</a>
+        <a href="https://plangpt.github.io/" target="_blank" rel="noreferrer">Project Page</a>
+      </nav>
+    </div>
+  </header>
+
+  <article>
+    <div class="kicker-row">
+      <span class="pill pill-venue">ACL Industry 2025 (Oral)</span>
+      <span class="pill">Domain-Specific LLM</span>
+      <span class="pill">Urban &amp; Spatial Planning</span>
+    </div>
+
+    <h1>PlanGPT: Enhancing Urban Planning with a Tailored Agent Framework</h1>
+    <p class="subtitle">Domain-specific embedding retrieval (PlanRAG), two-stage instruction adaptation (PlanLLM), and agentic tool orchestration (PlanAgent) for statutory urban planning workflows. Earlier arXiv v1 preprint titled <em>PlanGPT: Enhancing Urban Planning with Tailored Language Model and Efficient Retrieval</em>.</p>
+
+    <p class="authors">
+      <strong>He Zhu</strong>, Guanhua Chen†, Wenjia Zhang†
+    </p>
+
+    <div class="resource-bar">
+      <a class="btn btn-primary" href="https://aclanthology.org/2025.acl-industry.54/" target="_blank" rel="noreferrer">ACL Anthology</a>
+      <a class="btn" href="https://arxiv.org/abs/2402.19273" target="_blank" rel="noreferrer">arXiv:2402.19273</a>
+      <a class="btn" href="https://plangpt.github.io/" target="_blank" rel="noreferrer">Project Page</a>
+    </div>
+
+    <section class="tldr-box" aria-label="Summary">
+      <div class="tldr-label">TL;DR</div>
+      <p>General-purpose large language models struggle in urban and spatial planning because statutory documents combine formal government phrasing with low signal-to-noise ratios, span interdisciplinary domains such as ecology and land law, and carry strict local data-security requirements that preclude external APIs. PlanGPT (ACL 2025 Industry Track Oral) introduces the first specialized LLM agent framework for urban planning, pairing three modules: <strong>PlanRAG</strong> (arXiv v1: Vector-LLM) with a KL-regularized domain embedding model (<code>Plan-Emb</code>) and hierarchical keyword-semantic search (<code>Plan-HS</code>); <strong>PlanLLM</strong> (arXiv v1: Local-LLM), adapted via two-stage self-annotation (nearly 50k knowledge-activation pairs plus downstream corpora mined from over 4,000 official plans); and <strong>PlanAgent</strong> for task decomposition, targeted web crawling, and domain tool invocation. In the published ACL 2025 evaluation, PlanGPT reaches <strong>76.3 AVG</strong> on Qwen2.5-7B (63.4 on ChatGLM3-6B-Base) across five cognitive abilities, alongside <strong>83.34</strong> human score versus <strong>64.34</strong> for ChatGPT, <strong>65.18%</strong> extraction accuracy, and <strong>57.10%</strong> average on urban planning knowledge exams.</p>
+      <div class="stat-strip">
+        <div class="stat-card">
+          <div class="stat-value">83.34</div>
+          <div class="stat-label">Avg human score vs. 64.34 for ChatGPT</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">65.18%</div>
+          <div class="stat-label">Information extraction Acc (+11.37 vs. ChatGLM-2-Shots)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">57.10%</div>
+          <div class="stat-label">Avg knowledge score (v1 63.0 / v2 51.2, &delta;=0.812)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">0.754</div>
+          <div class="stat-label">Plan-Emb Spearman correlation on URSTS-B</div>
+        </div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="../../assets/papers/plangpt.jpg" alt="PlanGPT system architecture combining Vector-LLM retrieval, Local-LLM adaptation, and PlanAgent tool orchestration">
+      <figcaption>Overview of the PlanGPT framework, uniting Vector-LLM (Plan-Emb and Plan-HS), two-stage Local-LLM fine-tuning on ChatGLM3-6B, and PlanAgent for urban planning text generation, style transfer, extraction, review, and evaluation.</figcaption>
+    </figure>
+
+    <h2>1. The Problem</h2>
+    <p>Staff at urban planning departments and design institutes spend substantial time on planning text management, review, auditing, and multi-dimensional assessment (legality, feasibility, economic viability, and innovativeness). Applying off-the-shelf general-purpose LLMs directly to these workflows encounters three structural barriers in Chinese urban planning practice:</p>
+    <ul>
+      <li><strong>Government document style and data security:</strong> Statutory planning texts follow rigid administrative phrasing with a low signal-to-noise ratio, making standard dense retrieval brittle. Because documents tie directly to government affairs, planning institutes require open-source, locally deployable, CSPON-compliant models rather than external cloud APIs.</li>
+      <li><strong>Unactivated interdisciplinary knowledge:</strong> Urban and spatial planning draws simultaneously on environmental science, ecology, economics, and law. Although pretraining corpora already include planning material, general LLMs fail to synthesize and apply this knowledge according to professional conventions.</li>
+      <li><strong>Timeliness and multimodality:</strong> Planning proposals must stay aligned with updated municipal and national regulations and frequently combine text with spatial maps, charts, and specialized urban models.</li>
+    </ul>
+
+    <h2>2. Core Method</h2>
+    <p>PlanGPT addresses these constraints through three coordinated subsystems built around a locally deployable 6B-scale backbone (<code>glm3-base</code> / ChatGLM3-6B, trained with full-parameter fine-tuning in bfloat16 using DeepSpeed ZeRO-3 and FlashAttention-2 across 8 NVIDIA RTX 4090 GPUs in roughly 16 hours).</p>
+
+    <h3>2.1 Vector-LLM: Plan-Emb and Plan-HS</h3>
+    <p>To retrieve the most relevant document span $s^{*} = \arg\max_{s \in S}\text{Relate}(q, s)$ from long planning corpora, PlanGPT addresses domain terminology ambiguity (such as abbreviations for zoning regulations and land-use classifications) and planner-specific semantics via a two-stage embedding model, <strong>Plan-Emb</strong>. After initial general Chinese pretraining, Plan-Emb undergoes supervised fine-tuning on LLM-filtered planning terminology pairs using a KL-regularized InfoNCE objective that preserves prior semantic capabilities:</p>
+    $$\text{loss} = -\log\frac{e^{\text{sim}(h^{q}, h^{a^{+}})/\tau}}{\sum_{i=0}^{N} e^{\text{sim}(h^{q}, h^{a_{i}})/\tau}} + \lambda D_{KL}(P \,\|\, Q)$$
+    <p>where $q$ and $a^{+}$ denote the query and its positive sample, and $P$ and $Q$ represent the model output distributions after pretraining and fine-tuning, respectively. On top of Plan-Emb, <strong>Plan-HS (Hierarchical Search)</strong> uses <code>PlanKeyBert</code> during preprocessing to map document chunks $d_i$ to extracted keywords $k_i$ in a hash map; at query time, it recalls candidates jointly by keyword and semantic similarity and reranks them with hard-matching and cross-attention scores.</p>
+
+    <h3>2.2 Local-LLM: Two-Stage Domain Adaptation</h3>
+    <p>Rather than relying on few-shot prompting, PlanGPT adapts ChatGLM3-6B in two stages:</p>
+    <ol>
+      <li><strong>Urban Planning Knowledge Activation:</strong> Motivated by Humpback and WizardLM, the <em>Urban planning-annotation</em> pipeline cleans unlabeled planning texts, applies multi-window ensemble splitting with overlap $\Delta$, scores candidate segments with a learned quality model, generates instruction pairs via self-asking with randomized dimension labels, and filters instructions by quality, complexity, and $k$-center diversity. This produces nearly 50k domain instruction pairs, mixed with general fine-tuning data such as ShareGPT and Alpaca-52k.</li>
+      <li><strong>Specific Capability Development:</strong> Over 4,000 historical official plans from provinces, cities, districts, and counties nationwide are mined to build self-annotated datasets for four daily planner tasks: Text Generation (1,089 train / 100 dev / 100 test), Style Transfer (1,181 / 489 / 489), Information Extraction (1,242 / 138 / 138), and Text Evaluation (2,345 / 100 / 100). The Text Evaluation model also serves as an automated scorer (<code>PlanEval</code>) with an average 79% Spearman rank correlation with human planners.</li>
+    </ol>
+
+    <h3>2.3 PlanAgent: Orchestration and Domain Tooling</h3>
+    <p>For multi-step review and assessment tasks, <strong>PlanAgent</strong> decomposes planner requests into ordered to-do lists, performs orienting web crawling for up-to-date regulations, invokes specialized urban tools (reverse geocoding, knowledge graph construction, image captioning, spatiotemporal analysis, transit-oriented development, neighborhood life-circle analysis, and urban simulation), and consolidates outputs from Vector-LLM and Local-LLM using a customized reward model and summarization step.</p>
+
+    <h2>3. Main Empirical Results</h2>
+    <p>Table 1 reproduces the paper's Table 2 across four downstream planning tasks. Human ratings from four professional urban planners (0–3 scale converted to 100 points) serve as the primary quality measure for Text Generation and Style Transfer, alongside <code>PlanEval</code> automated scores, top-5 keyword extraction accuracy, and 4-class text evaluation accuracy and F1.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Model</th>
+            <th colspan="2" class="num">Generating</th>
+            <th colspan="2" class="num">Style Transfer</th>
+            <th class="num">Info. Extr.</th>
+            <th colspan="2" class="num">Text Evaluation</th>
+            <th rowspan="2" class="num">Average</th>
+          </tr>
+          <tr>
+            <th class="num">PlanEval</th>
+            <th class="num">Human</th>
+            <th class="num">PlanEval</th>
+            <th class="num">Human</th>
+            <th class="num">Acc</th>
+            <th class="num">Acc</th>
+            <th class="num">F1</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ChatGLM</td>
+            <td class="num">47.67</td>
+            <td class="num">41.33</td>
+            <td class="num">63.94</td>
+            <td class="num">67.00</td>
+            <td class="num">50.00</td>
+            <td class="num">26.00</td>
+            <td class="num">25.67</td>
+            <td class="num">54.33</td>
+          </tr>
+          <tr>
+            <td>Yi-6B</td>
+            <td class="num">16.00</td>
+            <td class="num">9.00</td>
+            <td class="num">15.41</td>
+            <td class="num">12.00</td>
+            <td class="num">--<sup>a</sup></td>
+            <td class="num">20.00</td>
+            <td class="num">8.33</td>
+            <td class="num">10.5</td>
+          </tr>
+          <tr>
+            <td>Baichuan2-13b-Chat</td>
+            <td class="num">62.67</td>
+            <td class="num">34.00</td>
+            <td class="num">43.90</td>
+            <td class="num">39.33</td>
+            <td class="num">50.32</td>
+            <td class="num">33.00</td>
+            <td class="num">17.42</td>
+            <td class="num">36.67</td>
+          </tr>
+          <tr>
+            <td>ChatGPT</td>
+            <td class="num">74.67</td>
+            <td class="num">58.0</td>
+            <td class="num">66.12</td>
+            <td class="num">70.67</td>
+            <td class="num">--<sup>b</sup></td>
+            <td class="num">31.00</td>
+            <td class="num">21.30</td>
+            <td class="num">64.34</td>
+          </tr>
+          <tr>
+            <td>ChatGLM-2-Shots</td>
+            <td class="num">65.33</td>
+            <td class="num">52.33</td>
+            <td class="num">71.10</td>
+            <td class="num">63.67</td>
+            <td class="num">53.81</td>
+            <td class="num">30.00</td>
+            <td class="num">21.76</td>
+            <td class="num">58</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>PlanGPT<sub><em>q</em></sub></td>
+            <td class="num">60.33</td>
+            <td class="num">86.67</td>
+            <td class="num">66.80</td>
+            <td class="num">80.00</td>
+            <td class="num">65.18</td>
+            <td class="num">41.00</td>
+            <td class="num">35.28</td>
+            <td class="num">83.34</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 1 (Paper Table 2): Common urban planning task evaluation. <sup>a</sup>Yi-6B completed only 10.8% of extraction tests in valid format. <sup>b</sup>ChatGPT and GPT-4 were used to annotate the extraction test set and are omitted from that column.</p>
+
+    <p>To assess domain knowledge without test-set overfitting, the paper evaluates 0-shot accuracy on both C-Eval's <code>urban_and_rural_planner_test</code> (v1, 418 questions) and a newly curated 3.5k-question exam set spanning the past decade (v2), reporting the generalization ratio $\delta = \text{v2}/\text{v1}$ (Table 2). Models such as Yi-6B (73.1 on v1 vs. 31.2 on v2, $\delta = 0.427$) and BlueLM-7B (73.0 vs. 27.2, $\delta = 0.373$) exhibit severe benchmark overfitting, whereas PlanGPT improves over its ChatGLM3-6B base by +4.45 average points while maintaining $\delta = 0.812$.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th class="num">v1 (C-Eval, 418 Qs)</th>
+            <th class="num">v2 (Curated, ~3.5k Qs)</th>
+            <th class="num">Average</th>
+            <th class="num">&delta; (v2 / v1)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>GPT-4</td>
+            <td class="num">63.2</td>
+            <td class="num">55.3</td>
+            <td class="num">59.25</td>
+            <td class="num">0.875</td>
+          </tr>
+          <tr>
+            <td>ChatGPT</td>
+            <td class="num">52.2</td>
+            <td class="num">42.0</td>
+            <td class="num">47.10</td>
+            <td class="num">0.805</td>
+          </tr>
+          <tr>
+            <td>ChatGLM3-6B</td>
+            <td class="num">56.5</td>
+            <td class="num">48.8</td>
+            <td class="num">52.65</td>
+            <td class="num">0.864</td>
+          </tr>
+          <tr>
+            <td>BlueLM-7B</td>
+            <td class="num">73.0</td>
+            <td class="num">27.2</td>
+            <td class="num">50.10</td>
+            <td class="num">0.373</td>
+          </tr>
+          <tr>
+            <td>Yi-6B</td>
+            <td class="num">73.1</td>
+            <td class="num">31.2</td>
+            <td class="num">52.15</td>
+            <td class="num">0.427</td>
+          </tr>
+          <tr>
+            <td>Baichuan-13B</td>
+            <td class="num">50.5</td>
+            <td class="num">24.7</td>
+            <td class="num">37.60</td>
+            <td class="num">0.489</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>PlanGPT (Local LLM)</td>
+            <td class="num">63.0</td>
+            <td class="num">51.2</td>
+            <td class="num">57.10</td>
+            <td class="num">0.812</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 2 (Paper Table 3): Zero-shot urban planning knowledge assessment on C-Eval (v1) and curated multi-year planning exams (v2). Higher &delta; indicates stronger generalization without benchmark memorization.</p>
+
+    <div class="callout">
+      <strong>Retrieval ablations (Paper Tables 4 &amp; 5):</strong> On the domain semantic similarity benchmark <code>URSTS-B</code>, <code>Plan-Emb</code> reaches 0.754 Spearman correlation (0.589 overall average across URSTS-B, STS-B, PAWSX, and LCQMC), outperforming <code>BERT-cse</code> (0.739 / 0.585) and base <code>BERT</code> (0.176 / 0.121). In end-to-end Vector-LLM retrieval ablations on planning exam QA, Raw Search scores 48.6 AVG (48.7 score@1, 48.5 score@5); adding <code>Plan-Emb</code> raises AVG to 49.3 (49.7 / 48.8); adding <code>Plan-HS</code> brings full <code>VectorLLM</code> to 52.2 AVG (51.9 score@1, 52.4 score@5).
+    </div>
+
+    <h2>4. Key Takeaways</h2>
+    <ul>
+      <li><strong>Compact fine-tuned models meet institutional deployment constraints:</strong> A 6B locally hosted backbone adapted with curated planning corpora outperforms 13B open models and zero-shot ChatGPT on human-judged generation and style transfer while satisfying on-premise security requirements.</li>
+      <li><strong>Prompt learning alone does not close the domain-style gap:</strong> Adding 2-shot exemplars to ChatGLM3 improves generation (41.33 to 52.33 human) but degrades style transfer (67.00 to 63.67), whereas supervised adaptation lifts both to 86.67 and 80.00.</li>
+      <li><strong>Hierarchical retrieval directly counters low signal-to-noise corpora:</strong> Removing <code>Plan-HS</code> costs 2.9 points on retrieval-assisted QA (52.2 to 49.3 AVG), showing that keyword-indexed hierarchical recall matters more than embedding refinement alone on dense statutory texts.</li>
+      <li><strong>Two-version knowledge exams expose contamination:</strong> Pairing public C-Eval scores with a held-out 3.5k exam corpus separates genuine domain activation ($\delta = 0.812$) from leaderboard memorization ($\delta &lt; 0.45$).</li>
+    </ul>
+
+    <h2>Related Works in He Zhu's Research Arc</h2>
+    <div class="related-grid">
+      <a class="related-card" href="../plangpt-vl/">
+        <div class="related-tag">EMNLP Industry 2025</div>
+        <div class="related-title">PlanGPT-VL</div>
+        <p class="related-desc">Extends PlanGPT to urban planning maps with PlanAnno-V data synthesis and Critical Point Thinking.</p>
+      </a>
+      <a class="related-card" href="../planbench-v/">
+        <div class="related-tag">arXiv 2026</div>
+        <div class="related-title">PlanBench-V</div>
+        <p class="related-desc">Spatial planning map benchmark with 223 maps, 1,629 QA pairs, and 17 VLMs across two generations.</p>
+      </a>
+      <a class="related-card" href="../asft-dynamics/">
+        <div class="related-tag">ICLR 2026</div>
+        <div class="related-title">ASFT Dynamics</div>
+        <p class="related-desc">Anchored Supervised Fine-Tuning pairs token reweighting with KL anchoring to stop distributional drift.</p>
+      </a>
+      <a class="related-card" href="../instructdiff/">
+        <div class="related-tag">ACL 2026 Main</div>
+        <div class="related-title">InstructDiff</div>
+        <p class="related-desc">Domain-adaptive SFT data selection via predictive differential entropy for efficient specialization.</p>
+      </a>
+      <a class="related-card" href="../routerxbench/">
+        <div class="related-tag">Preprint 2026</div>
+        <div class="related-title">RouterXBench</div>
+        <p class="related-desc">Triple-perspective LLM router benchmark and ProbeDirichlet hidden-state routing across domains.</p>
+      </a>
+      <a class="related-card" href="https://meituan-longcat.github.io/LongCat-DeepResearch/" target="_blank" rel="noreferrer">
+        <div class="related-tag">Technical Report 2026</div>
+        <div class="related-title">LongCat-DeepResearch</div>
+        <p class="related-desc">Executable ResearchSpec multi-agent deep research harness deployed on longcat.ai.</p>
+      </a>
+    </div>
+
+    <h2>Citation</h2>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy BibTeX</button>
+      <pre class="bibtex" id="bibtex-block">@inproceedings{zhu-etal-2025-plangpt,
+    title = "{P}lan{GPT}: Enhancing Urban Planning with a Tailored Agent Framework",
+    author = "Zhu, He  and
+      Chen, Guanhua  and
+      Zhang, Wenjia",
+    editor = "Rehm, Georg  and
+      Li, Yunyao",
+    booktitle = "Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 6: Industry Track)",
+    month = jul,
+    year = "2025",
+    address = "Vienna, Austria",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.acl-industry.54/",
+    doi = "10.18653/v1/2025.acl-industry.54",
+    pages = "764--783",
+    ISBN = "979-8-89176-288-6"
+}</pre>
+    </div>
+
+    <footer class="article-footer">
+      <span>Written by <a href="../../index.html">He Zhu</a> &middot; Research Notes</span>
+      <span><a href="../../index.html#publications">Back to Publications</a></span>
+    </footer>
+  </article>
+
+  <script>
+    function copyBibtex(btn) {
+      var text = document.getElementById('bibtex-block').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy BibTeX'; }, 1600);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

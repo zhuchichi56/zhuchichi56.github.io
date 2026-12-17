@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlignDiff: Exploiting Model-Intrinsic Information for Better Preference Data Selection (EMNLP 2026 Findings) | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="AlignDiff (EMNLP 2026 Findings) filters preference datasets using positive and inverse DPO Alignment Discrepancy plus Average Negative Log-Likelihood Gap (ANG). On UltraFeedback_Binarized, it reaches 26.4% LC on LLaMA-3-8B-SFT (nearly doubling full-data 13.7%) and 33.4% LC / 58.7% Arena-Hard WR on Qwen2.5-7B-SFT.">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/aligndiff/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="AlignDiff: Exploiting Model-Intrinsic Information for Better Preference Data Selection">
+  <meta property="og:description" content="EMNLP 2026 Findings. Two-stage model-intrinsic preference filtering combining Alignment Discrepancy polarity cleansing with ANG difficulty calibration, outperforming seven baselines across LLaMA and Qwen.">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/aligndiff/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/blog/aligndiff/hero.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AlignDiff: Model-Intrinsic Preference Data Selection (EMNLP 2026 Findings)">
+  <meta name="twitter:description" content="Decoupling preference-signal clarity (positive vs. inverse DPO Alignment Discrepancy) from sample difficulty (ANG) nearly doubles LLaMA-3-8B-SFT AlpacaEval 2.0 LC over full data.">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/blog/aligndiff/hero.png">
+
+  <meta name="citation_title" content="AlignDiff: Exploiting Model-Intrinsic Information for Better Preference Data Selection">
+  <meta name="citation_author" content="Peng Lai">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Zhiwen Ruan">
+  <meta name="citation_author" content="Dongdong Zhang">
+  <meta name="citation_author" content="Yun Chen">
+  <meta name="citation_author" content="Peng Li">
+  <meta name="citation_author" content="Furu Wei">
+  <meta name="citation_author" content="Yang Liu">
+  <meta name="citation_author" content="Guanhua Chen">
+  <meta name="citation_publication_date" content="2026/10">
+  <meta name="citation_conference_title" content="Findings of the Association for Computational Linguistics: EMNLP 2026">
+  <meta name="citation_firstpage" content="1734">
+  <meta name="citation_lastpage" content="1755">
+  <meta name="citation_doi" content="10.18653/2026.findings-emnlp.85">
+  <meta name="citation_arxiv_id" content="2609.05899">
+  <meta name="citation_pdf_url" content="https://aclanthology.org/2026.findings-emnlp.85.pdf">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ScholarlyArticle",
+        "@id": "https://aclanthology.org/2026.findings-emnlp.85/",
+        "name": "AlignDiff: Exploiting Model-Intrinsic Information for Better Preference Data Selection",
+        "alternateName": "AlignDiff",
+        "url": "https://aclanthology.org/2026.findings-emnlp.85/",
+        "sameAs": [
+          "https://arxiv.org/abs/2609.05899",
+          "https://doi.org/10.18653/2026.findings-emnlp.85"
+        ],
+        "identifier": "10.18653/2026.findings-emnlp.85",
+        "author": [
+          { "@type": "Person", "name": "Peng Lai" },
+          { "@id": "https://zhuchichi56.github.io/#person", "@type": "Person", "name": "He Zhu", "url": "https://zhuchichi56.github.io/" },
+          { "@type": "Person", "name": "Zhiwen Ruan" },
+          { "@type": "Person", "name": "Dongdong Zhang" },
+          { "@type": "Person", "name": "Yun Chen" },
+          { "@type": "Person", "name": "Peng Li" },
+          { "@type": "Person", "name": "Furu Wei" },
+          { "@type": "Person", "name": "Yang Liu" },
+          { "@type": "Person", "name": "Guanhua Chen" }
+        ],
+        "datePublished": "2026",
+        "isPartOf": {
+          "@type": "Event",
+          "name": "Findings of the Association for Computational Linguistics: EMNLP 2026"
+        },
+        "description": "AlignDiff is a model-intrinsic preference data selection framework that separates preference-signal clarity via Alignment Discrepancy between positive and inverse DPO policies from pairwise sample difficulty via Average Negative Log-Likelihood Gap (ANG), outperforming seven strong baselines on AlpacaEval 2.0, Arena-Hard, and MT-Bench."
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://zhuchichi56.github.io/blog/aligndiff/",
+        "headline": "AlignDiff: Exploiting Model-Intrinsic Information for Better Preference Data Selection",
+        "description": "Technical overview of AlignDiff (EMNLP 2026 Findings): positive and inverse implicit reward margins, polarity reversal, ANG difficulty calibration, easy-to-hard curriculum ordering, and efficiency comparisons.",
+        "url": "https://zhuchichi56.github.io/blog/aligndiff/",
+        "image": "https://zhuchichi56.github.io/blog/aligndiff/hero.png",
+        "inLanguage": "en",
+        "datePublished": "2026",
+        "author": { "@id": "https://zhuchichi56.github.io/#person" },
+        "about": { "@id": "https://aclanthology.org/2026.findings-emnlp.85/" },
+        "keywords": [
+          "AlignDiff",
+          "Preference Data Selection",
+          "Direct Preference Optimization",
+          "DPO",
+          "Alignment Discrepancy",
+          "EMNLP 2026 Findings"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <link rel="stylesheet" href="../paper-blog.css">
+</head>
+<body>
+  <nav class="topbar" aria-label="Primary navigation">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="../../index.html">He Zhu</a>
+      <div class="topbar-links">
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#blog">Blog</a>
+        <a href="https://arxiv.org/abs/2609.05899" target="_blank" rel="noreferrer">Paper</a>
+        <a href="https://arxiv.org/pdf/2609.05899" target="_blank" rel="noreferrer">PDF</a>
+      </div>
+    </div>
+  </nav>
+
+  <article>
+    <header>
+      <div class="kicker-row">
+        <span class="pill pill-venue">EMNLP 2026 Findings</span>
+        <span class="pill">Preference Alignment &amp; Data Selection</span>
+        <span class="pill">arXiv:2609.05899</span>
+      </div>
+      <h1>AlignDiff: Exploiting Model-Intrinsic Information for Better Preference Data Selection</h1>
+      <p class="subtitle">Decoupling preference polarity clarity from pairwise difficulty using only internal model signals to eliminate annotation noise and mitigate the DPO squeezing effect.</p>
+      <p class="authors">
+        Peng Lai<sup>1*</sup>, <strong>He Zhu</strong><sup>2*</sup>, Zhiwen Ruan<sup>1</sup>, Dongdong Zhang<sup>3</sup>, Yun Chen<sup>4</sup>, Peng Li<sup>5</sup>, Furu Wei<sup>3</sup>, Yang Liu<sup>5</sup>, Guanhua Chen<sup>1†</sup>
+        <br>
+        <span><sup>1</sup>SUSTech &middot; <sup>2</sup>Peking University &middot; <sup>3</sup>MSRA &middot; <sup>4</sup>SUFE &middot; <sup>5</sup>Tsinghua University &middot; <sup>*</sup>Equal contribution &middot; <sup>†</sup>Corresponding author</span>
+      </p>
+      <div class="resource-bar">
+        <a class="btn btn-primary" href="https://aclanthology.org/2026.findings-emnlp.85/" target="_blank" rel="noreferrer">ACL Anthology</a>
+        <a class="btn" href="https://arxiv.org/abs/2609.05899" target="_blank" rel="noreferrer">arXiv:2609.05899</a>
+        <a class="btn" href="https://aclanthology.org/2026.findings-emnlp.85.pdf" target="_blank" rel="noreferrer">PDF</a>
+        <a class="btn" href="#citation">Cite</a>
+      </div>
+    </header>
+
+    <section class="tldr-box" aria-label="TL;DR summary">
+      <div class="tldr-label">TL;DR</div>
+      <p>
+        Preference datasets used in Direct Preference Optimization (DPO) frequently contain annotation noise, ambiguous pairs, and distribution shifts relative to the policy model, while external LLM-as-a-judge filters are expensive and often misaligned with intrinsic model preferences. <strong>AlignDiff</strong> filters preference data purely from internal model signals in two decoupled stages. Stage 1 computes Alignment Discrepancy ($R_{\mathrm{AD}}$) by contrasting implicit reward margins from a positive DPO policy $\pi_{\boldsymbol{\theta}}^{\mathrm{pos}}$ and an inverse DPO policy $\pi_{\boldsymbol{\theta}}^{\mathrm{inv}}$ trained on swapped pairs, discarding ambiguous pairs ($|R_{\mathrm{AD}}| \le \tau$) and reversing inverted pairs ($R_{\mathrm{AD}} &lt; -\tau$). Stage 2 ranks polarity-clear pairs by Average Negative Log-Likelihood Gap ($\mathrm{ANG}$) to retain the top 30k most informative pairs and mitigate the squeezing effect. Evaluated on LLaMA-3-8B-SFT and Qwen2.5-7B-SFT over UltraFeedback_Binarized, AlignDiff outperforms seven baselines on AlpacaEval 2.0, Arena-Hard, and MT-Bench, nearly doubling LLaMA-3-8B-SFT AlpacaEval 2.0 LC over full data (<strong>26.4% vs. 13.7%</strong>) and reaching <strong>33.4% LC / 58.7% Arena-Hard WR</strong> on Qwen2.5-7B-SFT.
+      </p>
+      <div class="stat-strip">
+        <div class="stat-card">
+          <div class="stat-value">26.4% LC</div>
+          <div class="stat-label">LLaMA-3-8B-SFT AlpacaEval 2.0 (vs. 13.7% Full, 20.1% SDPO)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">33.4% LC</div>
+          <div class="stat-label">Qwen2.5-7B-SFT AlpacaEval 2.0 (vs. 21.3% Full, 30.2% SDPO)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">58.7% WR</div>
+          <div class="stat-label">Qwen2.5-7B-SFT Arena-Hard (vs. 46.9% Full, 55.3% SDPO)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">36.40% LC</div>
+          <div class="stat-label">Easy-to-Hard ANG curriculum (+3.02 pts over random order)</div>
+        </div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="hero.png" alt="Overview of the AlignDiff framework showing Stage 1 Alignment Discrepancy filtering with keep, discard, and flip branches, followed by Stage 2 ANG difficulty-aware Top-K calibration and DPO training">
+      <figcaption>
+        <strong>Overview of the AlignDiff framework (Paper Figure 2).</strong> Stage 1 trains a positive preference policy and an inverse preference policy (with swapped chosen/rejected pairs) from the SFT reference model, computes $R_{\mathrm{AD}}$, keeps clear positive pairs ($R_{\mathrm{AD}} &gt; \tau$), discards ambiguous pairs ($|R_{\mathrm{AD}}| \le \tau$), and flips clearly inverted pairs ($R_{\mathrm{AD}} &lt; -\tau$). Stage 2 scores polarity-clear pairs with ANG under the SFT model and selects the Top-$K$ pairs for final DPO alignment.
+      </figcaption>
+    </figure>
+
+    <h2>1. The Problem</h2>
+    <p>
+      Training DPO directly on large preference datasets such as UltraFeedback_Binarized exposes optimization to two failure modes. First, raw preference pools contain ambiguous or mislabeled pairs whose margins conflict with the reference policy's internal distribution. Second, prior filtering methods that rely on external LLM-as-a-judge rewards (EM) incur heavy inference cost—such as scoring four dimensions with Qwen2.5-72B-Instruct—and can degrade alignment relative to purely intrinsic implicit reward margins (IM). In Table 1 of the paper, adding external signals on top of IM (IM&amp;EM) lowers AlpacaEval 2.0 LC from 19.1% to 16.2% on LLaMA-3-8B-SFT and from 27.8% to 25.5% on Qwen2.5-7B-SFT.
+    </p>
+    <p>
+      Even when polarity is clean, training on pairs that are already easy for the reference model produces limited learning benefit and triggers the DPO squeezing effect, pushing both chosen and rejected responses into narrow likelihood regions. AlignDiff addresses these two failure modes separately rather than conflating polarity clarity with sample difficulty.
+    </p>
+
+    <h2>2. Core Method</h2>
+    <p>
+      Starting from an SFT reference checkpoint trained on UltraChat, AlignDiff constructs a clean, informative preference subset $\mathcal{D}_{\text{final}}$ through two model-intrinsic stages.
+    </p>
+
+    <h3>2.1 Stage 1: Mining Clearer Preference Samples via Alignment Discrepancy ($R_{\mathrm{AD}}$)</h3>
+    <p>
+      Exploiting the symmetry of the DPO objective, AlignDiff trains two policies from the reference model: a positive preference policy $\pi_{\boldsymbol{\theta}}^{\mathrm{pos}}$ trained on original pairs $(\mathbf{x}, \mathbf{y}_w, \mathbf{y}_l)$ under $\mathcal{L}_{\mathrm{DPO}}^+$, and an inverse preference policy $\pi_{\boldsymbol{\theta}}^{\mathrm{inv}}$ trained on swapped pairs $(\mathbf{x}, \mathbf{y}_l, \mathbf{y}_w)$ under $\mathcal{L}_{\mathrm{DPO}}^-$. Alignment Discrepancy is defined as the difference between their implicit reward margins:
+    </p>
+    $$R_{\mathrm{AD}}(\mathbf{y}_w, \mathbf{y}_l \mid \mathbf{x}) = \log \frac{\pi_{\boldsymbol{\theta}}^{\mathrm{pos}}(\mathbf{y}_w \mid \mathbf{x})}{\pi_{\boldsymbol{\theta}}^{\mathrm{pos}}(\mathbf{y}_l \mid \mathbf{x})} - \log \frac{\pi_{\boldsymbol{\theta}}^{\mathrm{inv}}(\mathbf{y}_w \mid \mathbf{x})}{\pi_{\boldsymbol{\theta}}^{\mathrm{inv}}(\mathbf{y}_l \mid \mathbf{x})}.$$
+    <p>
+      Given a threshold $\tau &gt; 0$ (optimal $\tau = 20$ for both LLaMA and Qwen), a three-way labeling function $\phi(R; \tau)$ classifies each pair:
+    </p>
+    $$\phi(R; \tau) = \begin{cases} \operatorname{sign}(R), &amp; |R| &gt; \tau \\ 0, &amp; |R| \le \tau. \end{cases}$$
+    <p>
+      Ambiguous samples ($\phi = 0$) are discarded. Clear positive samples ($\phi = 1$) are retained as $(\mathbf{x}, \mathbf{y}_w, \mathbf{y}_l)$, while clearly inverted samples ($\phi = -1$) have their chosen and rejected labels reversed to $(\mathbf{x}, \mathbf{y}_l, \mathbf{y}_w)$, yielding the polarity-clear pool $\tilde{\mathcal{D}}$.
+    </p>
+
+    <h3>2.2 Stage 2: Sample Difficulty-Aware Calibration via ANG</h3>
+    <p>
+      Within $\tilde{\mathcal{D}}$, AlignDiff measures pairwise difficulty rather than absolute single-response quality. Let the length-normalized average negative log-likelihood of response $\mathbf{y}$ of length $T$ under the SFT reference model be $\overline{\mathrm{NLL}}(\mathbf{y}) = -\frac{1}{T}\sum_{t=1}^{T} \log P(y_t \mid y_{&lt;t}, \mathbf{x})$. The Average Negative Log-Likelihood Gap (ANG) is:
+    </p>
+    $$\mathrm{ANG}(\mathbf{y}_w, \mathbf{y}_l) = \overline{\mathrm{NLL}}(\mathbf{y}_w) - \overline{\mathrm{NLL}}(\mathbf{y}_l).$$
+    <p>
+      A larger positive $\mathrm{ANG}$ identifies a "hard chosen, easy rejected" pair where the preferred response remains challenging for the reference model relative to the rejected response, while avoiding the length sensitivity of perplexity. AlignDiff retains the top-$K$ pairs with highest $\mathrm{ANG}$ ($K = 30\text{k}$, top-50% subset) to form $\mathcal{D}_{\text{final}}$. Because $\mathrm{ANG}$ provides a continuous difficulty score, the selected 30k pairs can also be ordered from easy to hard for curriculum DPO training.
+    </p>
+
+    <h2>3. Main Empirical Results</h2>
+    <p>
+      Experiments use UltraFeedback_Binarized with two UltraChat-initialized checkpoints, LLaMA-3-8B-SFT and Qwen2.5-7B-SFT, evaluated on AlpacaEval 2.0 (length-controlled win rate LC, raw win rate WR, and response length), Arena-Hard (WR), and MT-Bench (Score). Table 1 reproduces Paper Table 1 verbatim across all compared filters.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="3">Method</th>
+            <th colspan="5" class="num">LLaMA-3-8B-SFT</th>
+            <th colspan="5" class="num">Qwen2.5-7B-SFT</th>
+          </tr>
+          <tr>
+            <th colspan="3" class="num">AlpacaEval 2.0</th>
+            <th class="num">Arena-Hard</th>
+            <th class="num">MT-Bench</th>
+            <th colspan="3" class="num">AlpacaEval 2.0</th>
+            <th class="num">Arena-Hard</th>
+            <th class="num">MT-Bench</th>
+          </tr>
+          <tr>
+            <th class="num">LC (%)</th>
+            <th class="num">WR (%)</th>
+            <th class="num">Len</th>
+            <th class="num">WR (%)</th>
+            <th class="num">Score</th>
+            <th class="num">LC (%)</th>
+            <th class="num">WR (%)</th>
+            <th class="num">Len</th>
+            <th class="num">WR (%)</th>
+            <th class="num">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Init</td>
+            <td class="num">1.2</td>
+            <td class="num">2.2</td>
+            <td class="num">3,841</td>
+            <td class="num">7.7</td>
+            <td class="num">5.2*</td>
+            <td class="num">5.3</td>
+            <td class="num">4.7</td>
+            <td class="num">1,230</td>
+            <td class="num">10.7</td>
+            <td class="num">5.7</td>
+          </tr>
+          <tr>
+            <td>Full</td>
+            <td class="num">13.7</td>
+            <td class="num">16.8</td>
+            <td class="num">3,431</td>
+            <td class="num">36.2</td>
+            <td class="num">6.5*</td>
+            <td class="num">21.3</td>
+            <td class="num">18.9</td>
+            <td class="num">1,715</td>
+            <td class="num">46.9</td>
+            <td class="num">6.8</td>
+          </tr>
+          <tr>
+            <td>PPLGAP</td>
+            <td class="num">3.7</td>
+            <td class="num">6.3</td>
+            <td class="num">4,002</td>
+            <td class="num">33.7</td>
+            <td class="num">6.5</td>
+            <td class="num">21.2</td>
+            <td class="num">16.9</td>
+            <td class="num">1,631</td>
+            <td class="num">39.0</td>
+            <td class="num">6.7</td>
+          </tr>
+          <tr>
+            <td>LCPP</td>
+            <td class="num">14.6</td>
+            <td class="num">20.1</td>
+            <td class="num">5,138</td>
+            <td class="num">25.0</td>
+            <td class="num">7.1</td>
+            <td class="num">20.0</td>
+            <td class="num">22.6</td>
+            <td class="num">2,050</td>
+            <td class="num">38.8</td>
+            <td class="num">7.2</td>
+          </tr>
+          <tr>
+            <td>EM</td>
+            <td class="num">12.6</td>
+            <td class="num">13.5</td>
+            <td class="num">2,076</td>
+            <td class="num">33.5</td>
+            <td class="num">7.0</td>
+            <td class="num">21.7</td>
+            <td class="num">19.4</td>
+            <td class="num">1,740</td>
+            <td class="num">46.6</td>
+            <td class="num">7.2</td>
+          </tr>
+          <tr>
+            <td>IM</td>
+            <td class="num">19.1</td>
+            <td class="num">19.8</td>
+            <td class="num">2,428</td>
+            <td class="num">38.9</td>
+            <td class="num">7.1</td>
+            <td class="num">27.8</td>
+            <td class="num">27.0</td>
+            <td class="num">1,928</td>
+            <td class="num">57.0</td>
+            <td class="num">7.3</td>
+          </tr>
+          <tr>
+            <td>$\mathrm{M}_{AP}$</td>
+            <td class="num">8.5</td>
+            <td class="num">10.8</td>
+            <td class="num">3,375</td>
+            <td class="num">17.3</td>
+            <td class="num">6.4</td>
+            <td class="num">17.1</td>
+            <td class="num">14.6</td>
+            <td class="num">1,631</td>
+            <td class="num">15.6</td>
+            <td class="num">6.9</td>
+          </tr>
+          <tr>
+            <td>IM&amp;EM</td>
+            <td class="num">16.2</td>
+            <td class="num">17.6</td>
+            <td class="num">2,592</td>
+            <td class="num">38.9</td>
+            <td class="num">7.1</td>
+            <td class="num">25.5</td>
+            <td class="num">25.3</td>
+            <td class="num">1,951</td>
+            <td class="num">57.8</td>
+            <td class="num">7.3</td>
+          </tr>
+          <tr>
+            <td>R.I.P</td>
+            <td class="num">15.9</td>
+            <td class="num">20.0</td>
+            <td class="num">3,461</td>
+            <td class="num">38.9</td>
+            <td class="num">7.1</td>
+            <td class="num">25.1</td>
+            <td class="num">24.3</td>
+            <td class="num">1,902</td>
+            <td class="num">55.8</td>
+            <td class="num">7.3</td>
+          </tr>
+          <tr>
+            <td>SDPO</td>
+            <td class="num">20.1</td>
+            <td class="num">21.3</td>
+            <td class="num">2,501</td>
+            <td class="num">45.3</td>
+            <td class="num">6.9</td>
+            <td class="num">30.2</td>
+            <td class="num">28.8</td>
+            <td class="num">1,902</td>
+            <td class="num">55.3</td>
+            <td class="num">7.2</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>AlignDiff</td>
+            <td class="num">26.4</td>
+            <td class="num">29.3</td>
+            <td class="num">2,680</td>
+            <td class="num">47.0</td>
+            <td class="num">7.2</td>
+            <td class="num">33.4</td>
+            <td class="num">33.8</td>
+            <td class="num">2,035</td>
+            <td class="num">58.7</td>
+            <td class="num">7.3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 1 (from Paper Table 1): DPO alignment results on AlpacaEval 2.0, Arena-Hard, and MT-Bench across LLaMA-3-8B-SFT and Qwen2.5-7B-SFT. Values marked with * are reported from SDPO.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th class="num">GPU Hours</th>
+            <th class="num">Avg. WR</th>
+            <th class="num">Efficiency (WR / GPU Hr)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>IM</td>
+            <td class="num">43</td>
+            <td class="num">24.6</td>
+            <td class="num">0.57</td>
+          </tr>
+          <tr>
+            <td>EM (Qwen2.5-72B scoring)</td>
+            <td class="num">128</td>
+            <td class="num">17.2</td>
+            <td class="num">0.13</td>
+          </tr>
+          <tr>
+            <td>SDPO (6 reference models)</td>
+            <td class="num">162</td>
+            <td class="num">25.6</td>
+            <td class="num">0.16</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>AlignDiff</td>
+            <td class="num">80.5</td>
+            <td class="num">30.2</td>
+            <td class="num">0.38</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>AlignDiff (Random-Half)</td>
+            <td class="num">48.5</td>
+            <td class="num">28.1</td>
+            <td class="num">0.58</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 2 (from Paper Table 3): Selection compute cost and alignment efficiency (average WR per GPU hour).</p>
+
+    <h3>Curriculum Ordering, Multi-Judge Robustness, and Downstream Preservation</h3>
+    <ul>
+      <li><strong>Easy-to-hard ANG curriculum adds +3.02 LC (Paper Table 2):</strong> Ordering the 30k AlignDiff subset easy-to-hard raises AlpacaEval 2.0 from 33.38% LC / 33.81% WR (random order, length 2,035) to <strong>36.40% LC / 36.89% WR</strong> (length 2,064), whereas hard-to-easy drops to 27.72% LC / 27.95% WR.</li>
+      <li><strong>Consistent under multi-judge evaluation (Paper Table 4):</strong> Averaged across multiple judge models, AlignDiff remains top across both backbones: 29.5% LC / 34.9% WR / 36.4% Arena-Hard WR on LLaMA-3-8B-SFT (vs. SDPO 28.6% / 31.3% / 34.6%) and 38.8% LC / 39.1% WR / 45.3% Arena-Hard WR on Qwen2.5-7B-SFT (vs. SDPO 36.7% / 34.9% / 43.4%).</li>
+      <li><strong>General capabilities preserved (Paper Table 5):</strong> Across GPQA, Toxigen, TruthfulQA, MMLU, and Winogrande, AlignDiff achieves 0.520 AVG on LLaMA-3-8B-SFT (highest GPQA at 0.335) and 0.587 AVG on Qwen2.5-7B-SFT.</li>
+      <li><strong>Hard samples outperform easy samples in Stage 2:</strong> Calibrating on easy samples instead of difficult ANG pairs lags by 9.7%. Method-level overlap analysis shows AlignDiff shares 67.4% overlap with IM and 63.2% with SDPO, versus only 38.4% with EM, without inflating the chosen-rejected length gap.</li>
+    </ul>
+
+    <h2>4. Key Takeaways</h2>
+    <ol>
+      <li><strong>Intrinsic model signals outperform external reward judges for preference filtering.</strong> Both IM and AlignDiff beat Qwen2.5-72B-scored EM at lower GPU cost, and combining EM with IM degrades performance relative to IM alone.</li>
+      <li><strong>Polarity clarity and pairwise difficulty play distinct, complementary roles.</strong> $R_{\mathrm{AD}}$ (including label reversal on $\phi = -1$) stabilizes optimization direction, while ANG prevents the squeezing effect caused by training on already-easy pairs.</li>
+      <li><strong>The same ANG metric supports zero-cost curriculum gains.</strong> Sorting the filtered 30k subset from easy to hard yields an additional +3.02 LC and +3.08 WR over random shuffling without changing the dataset.</li>
+      <li><strong>Stage-1 subsampling offers a strong compute-accuracy operating point.</strong> Running Stage 1 on half the dataset (Random-Half) reduces cost from 80.5 to 48.5 GPU hours, reaching 0.58 WR/GPU-hr (matching IM's 0.57) while still beating SDPO (28.1 vs. 25.6 Avg. WR at 162 GPU hours).</li>
+    </ol>
+
+    <h2>Related Works in He Zhu's Research Arc</h2>
+    <div class="related-grid">
+      <a class="related-card" href="../instructdiff/">
+        <div class="related-tag">ACL 2026 Main</div>
+        <div class="related-title">InstructDiff</div>
+        <p class="related-desc">Applies model-state differential entropy between base and warmup-calibrated checkpoints to domain-adaptive SFT selection.</p>
+      </a>
+      <a class="related-card" href="../asft-dynamics/">
+        <div class="related-tag">ICLR 2026</div>
+        <div class="related-title">ASFT Dynamics</div>
+        <p class="related-desc">Analyzes why DFT drifts in logit space and stabilizes post-training with lightweight KL anchoring.</p>
+      </a>
+      <a class="related-card" href="../fanno/">
+        <div class="related-tag">ACL Findings 2025</div>
+        <div class="related-title">FANNO</div>
+        <p class="related-desc">Synthesizes 10k instruction pairs from unlabeled web documents using only an open-source 8B teacher.</p>
+      </a>
+      <a class="related-card" href="../tag-instruct/">
+        <div class="related-tag">ACL Findings 2025</div>
+        <div class="related-title">Tag-Instruct</div>
+        <p class="related-desc">Uses discrete tag compression and Shapley-guided DPO expansion to control instruction complexity.</p>
+      </a>
+      <a class="related-card" href="../routerxbench/">
+        <div class="related-tag">Preprint 2026</div>
+        <div class="related-title">RouterXBench</div>
+        <p class="related-desc">Provides a controlled evaluation suite for routing algorithms in collaborative LLM systems.</p>
+      </a>
+      <a class="related-card" href="https://meituan-longcat.github.io/LongCat-DeepResearch/" target="_blank" rel="noreferrer">
+        <div class="related-tag">Technical Report 2026</div>
+        <div class="related-title">LongCat-DeepResearch</div>
+        <p class="related-desc">Multi-agent deep research harness centered on an executable ResearchSpec, deployed on longcat.ai.</p>
+      </a>
+    </div>
+
+    <h2 id="citation">Citation</h2>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy BibTeX</button>
+      <pre class="bibtex" id="bibtex-code">@inproceedings{lai-etal-2026-aligndiff,
+    title = "{A}lign{D}iff: Exploiting Model-Intrinsic Information for Better Preference Data Selection",
+    author = "Lai, Peng  and
+      Zhu, He  and
+      Ruan, Zhiwen  and
+      Zhang, Dongdong  and
+      Chen, Yun  and
+      Li, Peng  and
+      Wei, Furu  and
+      Liu, Yang  and
+      Chen, Guanhua",
+    editor = "Lee, Hung-Yi  and
+      Dev, Sunipa  and
+      Li, Jessy  and
+      Elliott, Desmond",
+    booktitle = "Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2026",
+    month = oct,
+    year = "2026",
+    address = "Budapest, Hungary",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.findings-emnlp.85/",
+    doi = "10.18653/2026.findings-emnlp.85",
+    pages = "1734--1755",
+    ISBN = "979-8-89176-462-0"
+}</pre>
+    </div>
+
+    <footer class="article-footer">
+      <span>Written by <a href="../../index.html">He Zhu</a> &middot; Peking University &amp; Meituan LongCat</span>
+      <span><a href="../../index.html#publications">All Publications</a> &middot; <a href="../../index.html#blog">All Research Notes</a></span>
+    </footer>
+  </article>
+
+  <script>
+    function copyBibtex(btn) {
+      var text = document.getElementById("bibtex-code").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = "Copied";
+          setTimeout(function() { btn.textContent = "Copy BibTeX"; }, 1800);
+        });
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        btn.textContent = "Copied";
+        setTimeout(function() { btn.textContent = "Copy BibTeX"; }, 1800);
+      }
+    }
+  </script>
+</body>
+</html>

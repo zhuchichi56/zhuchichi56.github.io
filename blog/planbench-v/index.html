@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="PlanBench-V (arXiv 2026) introduces SPMD (223 planning maps, 1,629 QA pairs across Perception, Reasoning, Association, and Implementation) and evaluates 17 VLMs across 2025–2026 generations, where Qwen3.6-Plus (1.701) beats GPT-4o (1.342) by ~27%.">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/planbench-v/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models">
+  <meta property="og:description" content="223 spatial planning maps, 1,629 expert-annotated QA pairs, 4 cognitive levels, and 17 VLMs evaluated across 2025 and 2026 model generations.">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/planbench-v/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/assets/papers/planbench-v.jpg">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models">
+  <meta name="twitter:description" content="Spatial Planning Map Database (223 maps, 1,629 QA pairs) and two-generation VLM evaluation across Perception, Reasoning, Association, and Implementation.">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/assets/papers/planbench-v.jpg">
+
+  <meta name="citation_title" content="PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models">
+  <meta name="citation_author" content="Minxin Chen">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Junyou Su">
+  <meta name="citation_author" content="Wen Wang">
+  <meta name="citation_author" content="Yijie Deng">
+  <meta name="citation_author" content="Wenjia Zhang">
+  <meta name="citation_publication_date" content="2026/06/04">
+  <meta name="citation_arxiv_id" content="2606.05744">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2606.05744.pdf">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ScholarlyArticle",
+        "@id": "https://arxiv.org/abs/2606.05744",
+        "name": "PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models",
+        "headline": "PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models",
+        "alternateName": "PlanBench-V",
+        "url": "https://arxiv.org/abs/2606.05744",
+        "sameAs": [
+          "https://github.com/zhuchichi56/PlanBench",
+          "https://huggingface.co/datasets/chichi56/PlanBench",
+          "https://plangpt.github.io/"
+        ],
+        "identifier": "arXiv:2606.05744",
+        "datePublished": "2026-06-04",
+        "author": [
+          { "@type": "Person", "name": "Minxin Chen" },
+          { "@id": "https://zhuchichi56.github.io/#person" },
+          { "@type": "Person", "name": "Junyou Su" },
+          { "@type": "Person", "name": "Wen Wang" },
+          { "@type": "Person", "name": "Yijie Deng" },
+          { "@type": "Person", "name": "Wenjia Zhang" }
+        ],
+        "description": "A comprehensive spatial planning map benchmark comprising 223 maps and 1,629 expert-annotated QA pairs across Perception, Reasoning, Association, and Implementation, evaluated across 17 VLMs from 2025 and 2026 generations."
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://zhuchichi56.github.io/blog/planbench-v/",
+        "headline": "PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models",
+        "description": "Detailed breakdown of PlanBench-V (arXiv 2026): the 223-map Spatial Planning Map Database (SPMD), four-level cognitive taxonomy, multi-judge calibration, resolution invariance audit, and complete 17-model two-generation leaderboard.",
+        "url": "https://zhuchichi56.github.io/blog/planbench-v/",
+        "image": "https://zhuchichi56.github.io/assets/papers/planbench-v.jpg",
+        "datePublished": "2026-06-04",
+        "inLanguage": "en",
+        "author": { "@id": "https://zhuchichi56.github.io/#person" },
+        "about": { "@id": "https://arxiv.org/abs/2606.05744" },
+        "keywords": [
+          "PlanBench-V",
+          "Spatial Planning Map Database",
+          "SPMD",
+          "Vision-Language Models",
+          "Multimodal Benchmark",
+          "Urban Planning",
+          "Qwen3.6-Plus"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <link rel="stylesheet" href="../paper-blog.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="../../index.html">He Zhu</a>
+      <nav class="topbar-links" aria-label="Primary navigation">
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#blog">Blog</a>
+        <a href="https://arxiv.org/abs/2606.05744" target="_blank" rel="noreferrer">arXiv</a>
+        <a href="https://github.com/zhuchichi56/PlanBench" target="_blank" rel="noreferrer">Code</a>
+      </nav>
+    </div>
+  </header>
+
+  <article>
+    <div class="kicker-row">
+      <span class="pill pill-venue">arXiv 2026</span>
+      <span class="pill">Multimodal Benchmark</span>
+      <span class="pill">Spatial Planning Maps</span>
+    </div>
+
+    <h1>PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models</h1>
+    <p class="subtitle">Evaluating two generations of Vision-Language Models across 223 statutory planning maps, 1,629 expert-annotated QA pairs, and a four-level planning cognition pipeline.</p>
+
+    <p class="authors">
+      Minxin Chen*, <strong>He Zhu*</strong>, Junyou Su, Wen Wang, Yijie Deng, Wenjia Zhang†
+    </p>
+
+    <div class="resource-bar">
+      <a class="btn btn-primary" href="https://arxiv.org/abs/2606.05744" target="_blank" rel="noreferrer">arXiv:2606.05744</a>
+      <a class="btn" href="https://arxiv.org/pdf/2606.05744.pdf" target="_blank" rel="noreferrer">PDF</a>
+      <a class="btn" href="https://github.com/zhuchichi56/PlanBench" target="_blank" rel="noreferrer">GitHub Code</a>
+      <a class="btn" href="https://huggingface.co/datasets/chichi56/PlanBench" target="_blank" rel="noreferrer">HF Dataset</a>
+      <a class="btn" href="https://plangpt.github.io/" target="_blank" rel="noreferrer">Project Page</a>
+    </div>
+
+    <section class="tldr-box" aria-label="Summary">
+      <div class="tldr-label">TL;DR</div>
+      <p>Existing multimodal benchmarks measure general visual understanding and basic geographic lookup, overlooking the normative, policy-bound cognition required to interpret statutory spatial planning maps. PlanBench-V addresses this gap with the <strong>Spatial Planning Map Database (SPMD)</strong>—223 planning maps from China Master Plans, China's Certified Urban-Rural Planner Qualification Examination (CURPQE), and eight international jurisdictions, paired with <strong>1,629 expert-annotated QA pairs</strong>—and a four-level framework spanning <strong>Perception</strong>, <strong>Reasoning</strong>, <strong>Association</strong>, and <strong>Implementation</strong>. Evaluating <strong>17 VLMs</strong> across two generations on the identical 300-item stratified subset under calibrated critical-point scoring (0–2 scale) shows a clear generation-level shift: the top 2026 agentic model, <code>Qwen3.6-Plus</code> (<strong>1.701</strong>), outperforms the top 2025 model, <code>GPT-4o</code> (<strong>1.342</strong>), by <strong>0.359 (~27%)</strong>, and even <code>Qwen3.6-Flash</code> (<strong>1.353</strong>) beats GPT-4o. Nevertheless, constraint-aware evaluation and decision-making remain challenging across all models.</p>
+      <div class="stat-strip">
+        <div class="stat-card">
+          <div class="stat-value">223 / 1,629</div>
+          <div class="stat-label">Statutory planning maps / expert QA pairs</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">1.701 vs. 1.342</div>
+          <div class="stat-label">Qwen3.6-Plus (2026) vs. GPT-4o (2025), +27%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">+77.7%</div>
+          <div class="stat-label">Scheme Eval. generation mean jump (0.803 &rarr; 1.427)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">17 VLMs</div>
+          <div class="stat-label">11 models (2025) + 6 agentic models (2026)</div>
+        </div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="../../assets/papers/planbench-v.jpg" alt="PlanBench-V four-level spatial planning map evaluation framework covering Perception, Reasoning, Association, and Implementation">
+      <figcaption>Overview of PlanBench-V: the Spatial Planning Map Database (SPMD) and its four progressive capability dimensions—Perception, Reasoning, Association, and Implementation—spanning eight concrete planning tasks.</figcaption>
+    </figure>
+
+    <h2>1. The Problem</h2>
+    <p>Statutory spatial planning maps translate territorial strategies, zoning rules, ecological red lines, and infrastructure allocations into codified visual conventions. Unlike natural photographs or general geographic maps (such as MapQA), planning maps occupy an intersection of symbolic cartography, multi-scale spatial structure, and institutional regulation. Existing multimodal benchmarks neither test these conventions nor evaluate whether VLMs can support participatory governance by accurately explaining planning intent to residents, developers, and policymakers.</p>
+
+    <h2>2. Benchmark Design &amp; Evaluation Framework</h2>
+
+    <h3>2.1 Spatial Planning Map Database (SPMD)</h3>
+    <p>The SPMD was curated through a three-stage pipeline—document parsing with manual screening and clarity enhancement, expert question design by 8 urban design graduate researchers and 1 planning-institute practitioner with over four years of experience, and reference answer authoring (drafted with <code>Qwen2.5-VL-72B-Instruct</code> and manually verified and rewritten by professional planners). Source maps span China Master Plans (CMP), the Chinese Certified Urban-Rural Planner Qualification Examination (CURPQE), and international plans from Japan (Tokyo 2040), the UK (London 2021 Master Plan and London Greenway), the US (New York 2050 plus 50 maps from cities including San Francisco, Oakland, and Chicago), the Netherlands, Canada, Germany, Singapore, and Mexico.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Capability Level</th>
+            <th>Subtask</th>
+            <th class="num">Total</th>
+            <th class="num">CMP<sup>a</sup></th>
+            <th class="num">CURPQE</th>
+            <th class="num">Others<sup>b</sup></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td rowspan="2"><strong>Perception</strong> (25.7%)</td>
+            <td>Element Recognition</td>
+            <td class="num">317</td><td class="num">165</td><td class="num">52</td><td class="num">100</td>
+          </tr>
+          <tr>
+            <td>Caption</td>
+            <td class="num">101</td><td class="num">69</td><td class="num">32</td><td class="num">0</td>
+          </tr>
+          <tr>
+            <td rowspan="3"><strong>Reasoning</strong> (54.5%)</td>
+            <td>Classification</td>
+            <td class="num">294</td><td class="num">147</td><td class="num">47</td><td class="num">100</td>
+          </tr>
+          <tr>
+            <td>Spatial Relationship Reasoning</td>
+            <td class="num">300</td><td class="num">149</td><td class="num">52</td><td class="num">99</td>
+          </tr>
+          <tr>
+            <td>Domain-Specific Reasoning</td>
+            <td class="num">294</td><td class="num">141</td><td class="num">53</td><td class="num">100</td>
+          </tr>
+          <tr>
+            <td><strong>Association</strong> (18.0%)</td>
+            <td>Policy Association</td>
+            <td class="num">294</td><td class="num">143</td><td class="num">50</td><td class="num">101</td>
+          </tr>
+          <tr>
+            <td rowspan="2"><strong>Implementation</strong> (1.8%)</td>
+            <td>Scheme Evaluation</td>
+            <td class="num">20</td><td class="num">0</td><td class="num">20</td><td class="num">0</td>
+          </tr>
+          <tr>
+            <td>Decision-making</td>
+            <td class="num">9</td><td class="num">0</td><td class="num">9</td><td class="num">0</td>
+          </tr>
+          <tr class="row-highlight">
+            <td colspan="2">Total SPMD (223 planning maps)</td>
+            <td class="num">1,629</td><td class="num">814</td><td class="num">315</td><td class="num">500</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 1 (Paper Table 1): Statistical composition of SPMD across four capability levels and eight subtasks. <sup>a</sup>CMP = China Master Plans. <sup>b</sup>Others = international planning maps from Japan, UK, US, Netherlands, Canada, Germany, Singapore, and Mexico.</p>
+
+    <h3>2.2 Calibrated Critical-Point Judging and Resolution Audit</h3>
+    <p>Each visual question pairs an expert reference answer with structured <code>critical_points</code>, scored on a 0–2 scale as $(\text{matched} / \text{total}) \times 2$ using <code>GPT-4o-mini</code> (temperature 0) after prompt optimization that removed unstable style dimensions and reached an average pairwise error below 0.1 against human raters.</p>
+    <ul>
+      <li><strong>Four-judge calibration on a human baseline:</strong> Three urban planning graduate students answered 40 items (5 per subtask), independently graded by four judges. Scores followed a strictness gradient—<code>GPT-4o-mini</code> (1.377/2, 68.9%), <code>GPT-4o</code> (1.342/2, 67.1%), <code>Claude Opus 4.7</code> (1.289/2, 64.5%), and <code>GPT-5.4</code> (1.255/2, 62.8%)—with all pairwise per-item Spearman correlations exceeding $0.75$ ($p &lt; 0.001$): lenient cluster $\rho = 0.894$, strict cluster $\rho = 0.921$.</li>
+      <li><strong>Resolution sensitivity audit:</strong> Across the 63 unique maps in the 300-item evaluation subset (spanning $352 \times 373$ to $2{,}057 \times 2{,}953$ pixels, a ~46-fold pixel range), scoring Claude Opus 4.7, Gemini 2.5 Pro, and GPT-5.4 showed negligible correlation with $\log_{10}(\text{pixels})$ ($|\rho| &lt; 0.06$, $p &gt; 0.30$ for all three models; one-way ANOVA across 5 resolution quantiles all $p &gt; 0.05$).</li>
+    </ul>
+
+    <h2>3. Main Empirical Results</h2>
+    <p>Table 2 reproduces Paper Table 2 verbatim across all 17 zero-shot VLMs evaluated on the identical 300-item stratified subset (note that Overall is a per-item micro average across the 300 items rather than the unweighted mean of the eight subtask columns).</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th class="num">Elem. Recog.</th>
+            <th class="num">Caption</th>
+            <th class="num">Classif.</th>
+            <th class="num">Spatial Reas.</th>
+            <th class="num">Domain Reas.</th>
+            <th class="num">Assoc.</th>
+            <th class="num">Scheme Eval.</th>
+            <th class="num">Decision</th>
+            <th class="num">Overall</th>
+            <th class="num">Rank</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="11"><strong>First Round (2025)</strong></td>
+          </tr>
+          <tr>
+            <td>GPT-4o</td>
+            <td class="num">1.051</td><td class="num">1.878</td><td class="num">1.406</td><td class="num">1.305</td><td class="num">1.564</td><td class="num">1.527</td><td class="num">1.223</td><td class="num">1.429</td><td class="num"><strong>1.342</strong></td><td class="num">1</td>
+          </tr>
+          <tr>
+            <td>Qwen2.5-VL-72B<sup>a</sup></td>
+            <td class="num">1.299</td><td class="num">1.825</td><td class="num">1.406</td><td class="num">1.248</td><td class="num">1.263</td><td class="num">1.253</td><td class="num">1.153</td><td class="num">1.090</td><td class="num">1.288</td><td class="num">2</td>
+          </tr>
+          <tr>
+            <td>InternVL3-9B</td>
+            <td class="num">1.173</td><td class="num">1.878</td><td class="num">1.297</td><td class="num">1.260</td><td class="num">1.435</td><td class="num">1.297</td><td class="num">0.921</td><td class="num">0.903</td><td class="num">1.271</td><td class="num">3</td>
+          </tr>
+          <tr>
+            <td>Qwen2.5-VL-7B</td>
+            <td class="num">1.101</td><td class="num">1.628</td><td class="num">1.089</td><td class="num">0.865</td><td class="num">1.110</td><td class="num">1.069</td><td class="num">0.802</td><td class="num">1.054</td><td class="num">1.050</td><td class="num">4</td>
+          </tr>
+          <tr>
+            <td>InternVL3-14B</td>
+            <td class="num">0.931</td><td class="num">1.580</td><td class="num">1.177</td><td class="num">0.793</td><td class="num">0.998</td><td class="num">1.098</td><td class="num">0.709</td><td class="num">0.917</td><td class="num">0.980</td><td class="num">5</td>
+          </tr>
+          <tr>
+            <td>Qwen2-VL-72B<sup>a</sup></td>
+            <td class="num">1.010</td><td class="num">1.367</td><td class="num">1.125</td><td class="num">0.746</td><td class="num">0.967</td><td class="num">1.114</td><td class="num">0.670</td><td class="num">0.632</td><td class="num">0.963</td><td class="num">6</td>
+          </tr>
+          <tr>
+            <td>Qwen2-VL-7B</td>
+            <td class="num">0.902</td><td class="num">1.386</td><td class="num">1.031</td><td class="num">0.716</td><td class="num">0.943</td><td class="num">0.979</td><td class="num">0.857</td><td class="num">0.657</td><td class="num">0.910</td><td class="num">7</td>
+          </tr>
+          <tr>
+            <td>InternVL3-8B</td>
+            <td class="num">0.992</td><td class="num">1.783</td><td class="num">1.026</td><td class="num">0.798</td><td class="num">0.751</td><td class="num">0.926</td><td class="num">0.631</td><td class="num">1.073</td><td class="num">0.909</td><td class="num">8</td>
+          </tr>
+          <tr>
+            <td>Qwen2.5-VL-3B</td>
+            <td class="num">0.862</td><td class="num">1.554</td><td class="num">0.953</td><td class="num">0.691</td><td class="num">0.870</td><td class="num">0.970</td><td class="num">0.697</td><td class="num">0.936</td><td class="num">0.876</td><td class="num">9</td>
+          </tr>
+          <tr>
+            <td>GPT-4o-mini</td>
+            <td class="num">0.664</td><td class="num">0.890</td><td class="num">1.021</td><td class="num">0.789</td><td class="num">1.030</td><td class="num">0.963</td><td class="num">0.636</td><td class="num">1.175</td><td class="num">0.866</td><td class="num">10</td>
+          </tr>
+          <tr>
+            <td>Qwen2-VL-2B</td>
+            <td class="num">0.744</td><td class="num">0.925</td><td class="num">0.948</td><td class="num">0.500</td><td class="num">0.656</td><td class="num">0.926</td><td class="num">0.537</td><td class="num">0.792</td><td class="num">0.731</td><td class="num">11</td>
+          </tr>
+          <tr>
+            <td colspan="11"><strong>Second Round (2026, Agentic Reasoning Models)</strong></td>
+          </tr>
+          <tr class="row-highlight">
+            <td>Qwen3.6-Plus</td>
+            <td class="num">1.751</td><td class="num">1.950</td><td class="num">1.672</td><td class="num">1.670</td><td class="num">1.744</td><td class="num">1.619</td><td class="num">1.619</td><td class="num">1.710</td><td class="num">1.701</td><td class="num">1</td>
+          </tr>
+          <tr>
+            <td>Gemini-2.5-Pro</td>
+            <td class="num">1.408</td><td class="num">1.775</td><td class="num">1.656</td><td class="num">1.444</td><td class="num">1.425</td><td class="num">1.468</td><td class="num">1.439</td><td class="num">1.525</td><td class="num">1.472</td><td class="num">2</td>
+          </tr>
+          <tr>
+            <td>GPT-5.4</td>
+            <td class="num">1.233</td><td class="num">1.900</td><td class="num">1.562</td><td class="num">1.383</td><td class="num">1.486</td><td class="num">1.438</td><td class="num">1.586</td><td class="num">1.508</td><td class="num">1.431</td><td class="num">3</td>
+          </tr>
+          <tr>
+            <td>Kimi-K2.6</td>
+            <td class="num">1.518</td><td class="num">1.516</td><td class="num">1.344</td><td class="num">1.414</td><td class="num">1.376</td><td class="num">1.365</td><td class="num">1.440</td><td class="num">1.317</td><td class="num">1.417</td><td class="num">4</td>
+          </tr>
+          <tr>
+            <td>Claude-Opus-4.7</td>
+            <td class="num">1.186</td><td class="num">1.825</td><td class="num">1.320</td><td class="num">1.295</td><td class="num">1.558</td><td class="num">1.493</td><td class="num">1.434</td><td class="num">1.321</td><td class="num">1.384</td><td class="num">5</td>
+          </tr>
+          <tr>
+            <td>Qwen3.6-Flash</td>
+            <td class="num">1.318</td><td class="num">1.636</td><td class="num">1.297</td><td class="num">1.353</td><td class="num">1.476</td><td class="num">1.351</td><td class="num">1.046</td><td class="num">1.441</td><td class="num">1.353</td><td class="num">6</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 2 (Paper Table 2): Zero-shot performance on the 300-item stratified PlanBench-V subset (0–2 scale, GPT-4o-mini critical-point judge). <sup>a</sup>Evaluated using the AWQ 4-bit quantized releases (Qwen2-VL-72B-Instruct-AWQ and Qwen2.5-VL-72B-Instruct-AWQ).</p>
+
+    <h2>4. Key Takeaways</h2>
+    <ul>
+      <li><strong>Agentic reasoning delivers a uniform generation-level shift:</strong> Every 2026 model—including lightweight <code>Qwen3.6-Flash</code> (1.353)—outperforms the top 2025 model (<code>GPT-4o</code>, 1.342), with <code>Qwen3.6-Plus</code> ranking first across all eight subtasks (1.701 overall, +27% over GPT-4o).</li>
+      <li><strong>Cross-generation gains are uneven across cognitive levels:</strong> Generation means rose most sharply on Scheme Evaluation (+77.7%, 0.803 to 1.427), Spatial Reasoning (+0.543, 0.883 to 1.426), and Decision-making (+0.501, 0.969 to 1.470), while Policy Association (+0.354), Classification (+0.341), and Captioning (+0.249) saw smaller absolute gains.</li>
+      <li><strong>Raw parameter count does not guarantee spatial fidelity:</strong> In the 2025 round, <code>InternVL3-9B</code> (1.271) outperformed <code>InternVL3-14B</code> (0.980), and in 2026 models exhibited distinct profiles—for instance, <code>Claude-Opus-4.7</code> was strong on Domain Reasoning (1.558) and Policy Association (1.493) yet weakest among 2026 models on Element Recognition (1.186).</li>
+      <li><strong>Normative implementation remains the core bottleneck:</strong> Even leading 2026 models exhibit verbose, unfocused outputs, attention drift, and inconsistent policy grounding when forced to coordinate visual perception, spatial layout, and legal constraints within a single planning critique.</li>
+    </ul>
+
+    <h2>Related Works in He Zhu's Research Arc</h2>
+    <div class="related-grid">
+      <a class="related-card" href="../plangpt-vl/">
+        <div class="related-tag">EMNLP Industry 2025</div>
+        <div class="related-title">PlanGPT-VL</div>
+        <p class="related-desc">Domain-specific 7B VLM trained with PlanAnno-V and Critical Point Thinking for planning maps.</p>
+      </a>
+      <a class="related-card" href="../plangpt/">
+        <div class="related-tag">ACL Industry 2025 (Oral)</div>
+        <div class="related-title">PlanGPT</div>
+        <p class="related-desc">First specialized LLM framework for urban planning texts, retrieval, and tool orchestration.</p>
+      </a>
+      <a class="related-card" href="../asft-dynamics/">
+        <div class="related-tag">ICLR 2026</div>
+        <div class="related-title">ASFT Dynamics</div>
+        <p class="related-desc">Anchored Supervised Fine-Tuning stabilizes post-training with lightweight KL anchoring.</p>
+      </a>
+      <a class="related-card" href="../instructdiff/">
+        <div class="related-tag">ACL 2026 Main</div>
+        <div class="related-title">InstructDiff</div>
+        <p class="related-desc">Domain-adaptive data selection via predictive differential entropy for efficient LLM fine-tuning.</p>
+      </a>
+      <a class="related-card" href="../routerxbench/">
+        <div class="related-tag">Preprint 2026</div>
+        <div class="related-title">RouterXBench</div>
+        <p class="related-desc">Principled evaluation framework for collaborative LLM routers and ProbeDirichlet hidden-state routing.</p>
+      </a>
+      <a class="related-card" href="https://meituan-longcat.github.io/LongCat-DeepResearch/" target="_blank" rel="noreferrer">
+        <div class="related-tag">Technical Report 2026</div>
+        <div class="related-title">LongCat-DeepResearch</div>
+        <p class="related-desc">Executable ResearchSpec multi-agent deep research harness deployed on longcat.ai.</p>
+      </a>
+    </div>
+
+    <h2>Citation</h2>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy BibTeX</button>
+      <pre class="bibtex" id="bibtex-block">@misc{chen2026planbenchv,
+  title={PlanBench-V: A Spatial Planning Map Benchmark for Vision-Language Models},
+  author={Minxin Chen and He Zhu and Junyou Su and Wen Wang and Yijie Deng and Wenjia Zhang},
+  year={2026},
+  eprint={2606.05744},
+  archivePrefix={arXiv},
+  primaryClass={cs.CV},
+  url={https://arxiv.org/abs/2606.05744}
+}</pre>
+    </div>
+
+    <footer class="article-footer">
+      <span>Written by <a href="../../index.html">He Zhu</a> &middot; Research Notes</span>
+      <span><a href="../../index.html#publications">Back to Publications</a></span>
+    </footer>
+  </article>
+
+  <script>
+    function copyBibtex(btn) {
+      var text = document.getElementById('bibtex-block').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy BibTeX'; }, 1600);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tag-Instruct: Controlled Instruction Complexity Enhancement through Structure-based Augmentation (ACL Findings 2025) | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="Tag-Instruct (ACL Findings 2025) compresses instructions into discrete semantic tags and expands complexity via a DPO-trained policy guided by Shapley utility values. Using 5K conversations, it achieves 19.50% LC / 22.1 Arena-Hard on LLaMA3-8b and scales to 42.76% LC with a Qwen2.5-72B-instruct teacher.">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/tag-instruct/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="Tag-Instruct: Controlled Instruction Complexity Enhancement through Structure-based Augmentation">
+  <meta property="og:description" content="ACL Findings 2025. Encode-Expansion-Decode instruction augmentation in a compressed semantic tag space using Shapley utility estimation and DPO tag expansion.">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/tag-instruct/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/blog/tag-instruct/hero.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tag-Instruct: Structure-Based Instruction Complexity Augmentation (ACL Findings 2025)">
+  <meta name="twitter:description" content="Compressing prompts into discrete tags and expanding them via Shapley-guided DPO raises LLaMA3-8b AlpacaEval 2.0 LC by +10.17 and Arena-Hard by +19.0 using only 5K examples.">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/blog/tag-instruct/hero.png">
+
+  <meta name="citation_title" content="Tag-Instruct: Controlled Instruction Complexity Enhancement through Structure-based Augmentation">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Zhiwen Ruan">
+  <meta name="citation_author" content="Junyou Su">
+  <meta name="citation_author" content="Xingwei He">
+  <meta name="citation_author" content="Yun Chen">
+  <meta name="citation_author" content="Wenjia Zhang">
+  <meta name="citation_author" content="Guanhua Chen">
+  <meta name="citation_publication_date" content="2025/07">
+  <meta name="citation_conference_title" content="Findings of the Association for Computational Linguistics: ACL 2025">
+  <meta name="citation_arxiv_id" content="2505.18557">
+  <meta name="citation_doi" content="10.18653/v1/2025.findings-acl.911">
+  <meta name="citation_pdf_url" content="https://aclanthology.org/2025.findings-acl.911.pdf">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ScholarlyArticle",
+        "@id": "https://aclanthology.org/2025.findings-acl.911/",
+        "name": "Tag-Instruct: Controlled Instruction Complexity Enhancement through Structure-based Augmentation",
+        "alternateName": "Tag-Instruct",
+        "url": "https://aclanthology.org/2025.findings-acl.911/",
+        "sameAs": [
+          "https://arxiv.org/abs/2505.18557",
+          "https://aclanthology.org/2025.findings-acl.911.pdf",
+          "https://github.com/sustech-nlp/Tag-Instruct"
+        ],
+        "author": [
+          { "@id": "https://zhuchichi56.github.io/#person", "@type": "Person", "name": "He Zhu", "url": "https://zhuchichi56.github.io/" },
+          { "@type": "Person", "name": "Zhiwen Ruan" },
+          { "@type": "Person", "name": "Junyou Su" },
+          { "@type": "Person", "name": "Xingwei He" },
+          { "@type": "Person", "name": "Yun Chen" },
+          { "@type": "Person", "name": "Wenjia Zhang" },
+          { "@type": "Person", "name": "Guanhua Chen" }
+        ],
+        "datePublished": "2025-07",
+        "isPartOf": {
+          "@type": "Event",
+          "name": "Findings of the Association for Computational Linguistics: ACL 2025"
+        },
+        "description": "Tag-Instruct enhances instruction complexity via an Encode-Expansion-Decode paradigm in a compressed semantic tag space, using Shapley value approximation to estimate tag utility and DPO to train a tag expansion policy."
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://zhuchichi56.github.io/blog/tag-instruct/",
+        "headline": "Tag-Instruct: Controlled Instruction Complexity Enhancement through Structure-based Augmentation",
+        "description": "Technical overview of Tag-Instruct (ACL Findings 2025): semantic tag compression, Shapley-value utility estimation, DPO-guided tag expansion, iterative reconstruction, and scaling results across 3B/8B students and 8B/72B teachers.",
+        "url": "https://zhuchichi56.github.io/blog/tag-instruct/",
+        "image": "https://zhuchichi56.github.io/blog/tag-instruct/hero.png",
+        "inLanguage": "en",
+        "datePublished": "2025-07",
+        "author": { "@id": "https://zhuchichi56.github.io/#person" },
+        "about": { "@id": "https://aclanthology.org/2025.findings-acl.911/" },
+        "keywords": [
+          "Tag-Instruct",
+          "Instruction Complexity Enhancement",
+          "Semantic Compression",
+          "Shapley Value",
+          "DPO",
+          "ACL Findings 2025"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <link rel="stylesheet" href="../paper-blog.css">
+</head>
+<body>
+  <nav class="topbar" aria-label="Primary navigation">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="../../index.html">He Zhu</a>
+      <div class="topbar-links">
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#blog">Blog</a>
+        <a href="https://aclanthology.org/2025.findings-acl.911/" target="_blank" rel="noreferrer">Paper</a>
+        <a href="https://github.com/sustech-nlp/Tag-Instruct" target="_blank" rel="noreferrer">Code</a>
+      </div>
+    </div>
+  </nav>
+
+  <article>
+    <header>
+      <div class="kicker-row">
+        <span class="pill pill-venue">ACL Findings 2025</span>
+        <span class="pill">Instruction Complexity Augmentation</span>
+        <span class="pill">arXiv:2505.18557</span>
+      </div>
+      <h1>Tag-Instruct: Controlled Instruction Complexity Enhancement through Structure-based Augmentation</h1>
+      <p class="subtitle">Moving instruction evolution out of unconstrained raw token space into a compact semantic tag space guided by Shapley utility values and DPO policy optimization.</p>
+      <p class="authors">
+        <strong>He Zhu</strong><sup>1</sup>, Zhiwen Ruan<sup>2</sup>, Junyou Su<sup>1</sup>, Xingwei He<sup>5</sup>, Yun Chen<sup>4</sup>, Wenjia Zhang<sup>1,3†</sup>, Guanhua Chen<sup>2†</sup>
+        <br>
+        <span><sup>1</sup>Peking University &middot; <sup>2</sup>SUSTech &middot; <sup>3</sup>Tongji University &middot; <sup>4</sup>SUFE &middot; <sup>5</sup>The University of Hong Kong &middot; <sup>†</sup>Corresponding authors</span>
+      </p>
+      <div class="resource-bar">
+        <a class="btn btn-primary" href="https://aclanthology.org/2025.findings-acl.911/" target="_blank" rel="noreferrer">ACL Anthology</a>
+        <a class="btn" href="https://arxiv.org/abs/2505.18557" target="_blank" rel="noreferrer">arXiv</a>
+        <a class="btn" href="https://aclanthology.org/2025.findings-acl.911.pdf" target="_blank" rel="noreferrer">PDF</a>
+        <a class="btn" href="https://github.com/sustech-nlp/Tag-Instruct" target="_blank" rel="noreferrer">GitHub Code</a>
+        <a class="btn" href="#citation">Cite</a>
+      </div>
+    </header>
+
+    <section class="tldr-box" aria-label="TL;DR summary">
+      <div class="tldr-label">TL;DR</div>
+      <p>
+        Existing complexity augmentation methods such as Evol-Instruct rewrite instructions directly in raw token space, mixing core task concepts with surface phrasing and providing little quantitative control over difficulty. <strong>Tag-Instruct</strong> replaces text-space heuristics with an <em>Encode &rarr; Expansion &rarr; Decode</em> paradigm in a compressed discrete tag space. First, a teacher LLM extracts core semantic tags $z_{\mathrm{base}}$ from each input instruction. Second, a DPO-trained policy model generates high-utility expansion tags $z_{\mathrm{new}}$ balancing tag utility, semantic alignment, and global coherence; tag utility is estimated via cooperative-game Shapley marginal contributions approximated by average response length on an external corpus. Third, the teacher iteratively reconstructs a harder instruction from the original prompt and expanded tag set. Using only <strong>5K</strong> conversations (<code>Alpaca-5k</code>, teacher <code>Ministral-Instruct-8b</code>), Tag-Instruct achieves <strong>19.50% LC / 19.21% WR</strong> on AlpacaEval 2.0, <strong>22.1</strong> on Arena-Hard, and <strong>6.15</strong> on MT-Bench for <code>LLaMA3-8b</code>—surpassing CodecLM and 192K WizardLM-data—and reaches <strong>42.76% LC / 41.2 Arena-Hard</strong> with a <code>Qwen2.5-72B-instruct</code> teacher.
+      </p>
+      <div class="stat-strip">
+        <div class="stat-card">
+          <div class="stat-value">19.50% LC</div>
+          <div class="stat-label">LLaMA3-8b AlpacaEval 2.0 (+10.17 vs. Alpaca-5k, 5K convs)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">22.1 AH</div>
+          <div class="stat-label">LLaMA3-8b Arena-Hard (+19.0 vs. baseline, 19.2 CodecLM)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">14.28% LC</div>
+          <div class="stat-label">LLaMA3.2-3b AlpacaEval 2.0 (+5.76 vs. baseline)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">42.76% LC</div>
+          <div class="stat-label">With Qwen2.5-72B-instruct teacher (vs. 36.34% Evol-Instruct)</div>
+        </div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="hero.png" alt="Tag-Instruct Encode-Expansion-Decode diagram showing compression of an HTML book-listing instruction into discrete tags, DPO tag expansion with Shapley-scored tag pool, and reconstruction into a more complex instruction">
+      <figcaption>
+        <strong>Overview of the Tag-Instruct framework.</strong> Stage 1 (Encode) compresses a raw instruction into discrete semantic tags (for example, <code>book_listing</code>, <code>author_info</code>, <code>web_develop</code>). Stage 2 (Expansion) samples a high-utility new tag using a DPO-trained expansion policy whose preference pairs come from Shapley-estimated tag utilities over a reference instruction pool. Stage 3 (Decode) reconstructs a more complex instruction from the original prompt and expanded tag set, iterating across complexity levels.
+      </figcaption>
+    </figure>
+
+    <h2>1. The Problem</h2>
+    <p>
+      Downstream LLM alignment correlates strongly with instruction complexity, yet prompt-based augmentation methods—including Evol-Instruct, Auto-Instruct-Evol, and Tree-Instruct—manipulate raw natural-language text directly. Because raw instructions bundle essential task concepts together with auxiliary phrasing that exists only for surface fluency, direct token-space evolution searches an unnecessarily large, unstructured space and struggles to scale difficulty consistently across iterations.
+    </p>
+    <p>
+      Simply adding more low-complexity conversations does not resolve this bottleneck. On <code>LLaMA3.2-3b</code>, replacing 5K Alpaca samples with 52K Alpaca-Clean or 192K WizardLM-data actually reduces AlpacaEval 2.0 LC from 8.52% to 8.06% and 6.74%, respectively. Controlled complexity enhancement requires a compact representation where difficulty additions can be measured and optimized systematically.
+    </p>
+
+    <h2>2. Core Method</h2>
+    <p>
+      Inspired by variational representation learning and the information bottleneck principle, Tag-Instruct separates semantic structure from surface phrasing via three stages executed iteratively.
+    </p>
+
+    <h3>2.1 Stage 1: Semantic Compression (Encode)</h3>
+    <p>
+      Given an input instruction $x$, the teacher LLM extracts a compact set of discrete semantic tags $z_{\mathrm{base}}$ prioritizing action-oriented concepts and core task objectives while discarding auxiliary wording. For instance, an HTML book-listing prompt compresses to tags such as <code>book_listing</code>, <code>author_info</code>, and <code>web_develop</code>.
+    </p>
+
+    <h3>2.2 Stage 2: RL-Guided Tag Complexity Expansion</h3>
+    <p>
+      Candidate expansion tags $z_{\mathrm{new}}$ must satisfy three criteria: (1) <strong>Tag Utility</strong> $R_{\text{utility}}(z_{\text{new}})$, measuring how strongly the added concept increases task complexity; (2) <strong>Semantic Alignment</strong> $R_{\text{align}}(z_{\text{new}}, z_{\text{base}})$, ensuring compatibility with existing concepts; and (3) <strong>Global Coherence</strong> $R_{\text{coherence}}(z_{\text{new}} \cup z_{\text{base}}, x)$, ensuring the combined tag set yields an executable instruction.
+    </p>
+    <p>
+      While prompting suffices for semantic alignment and global coherence, directly prompting an LLM to rate tag utility fails to capture multi-tag interactions. Tag-Instruct therefore trains a dedicated tag-expansion policy model—initialized from the teacher LLM and optimized with Direct Preference Optimization (DPO)—using preference pairs where high-utility tags are chosen and low-utility tags are rejected.
+    </p>
+
+    <h3>2.3 Shapley-Value Tag Utility Estimation</h3>
+    <p>
+      Viewing semantic tags $z_i \in \mathcal{Z}$ as players cooperating in instruction construction games, a tag's marginal contribution is formalized by its Shapley value across subsets $S_j \subseteq \mathcal{Z}$:
+    </p>
+    $$\hat{\phi}_i = \frac{1}{N} \sum_{j=1}^{N} \left[ v(S_j \cup \{z_i\}) - v(S_j) \right].$$
+    <p>
+      Because enumerating all tag coalitions is intractable, Tag-Instruct approximates tag utility on an independent reference dataset $\mathcal{D}^t = \{(x_j, y_j)\}_{j=1}^{M}$ using response token length $|y_j|$ as a complexity proxy $v$:
+    </p>
+    $$\phi_i = \frac{\sum_{j \in \mathcal{D}_i^t} |y_j|}{|\mathcal{D}_i^t|},$$
+    <p>
+      where $\mathcal{D}_i^t$ is the subset of instructions containing tag $i$. High-quartile tags (Q4, average Shapley ~321.5–321.9, such as <code>data accuracy</code>, <code>pytorch</code>, <code>payment processing</code>, <code>graph database</code>) support broader derived meanings than Q1 tags (20.13–28.52).
+    </p>
+
+    <h3>2.4 Stage 3: Iterative Instruction Reconstruction (Decode)</h3>
+    <p>
+      The teacher LLM reconstructs an enhanced instruction from the original prompt $x$, base tags $z_{\mathrm{base}}$, and newly expanded tags $z_{\mathrm{new}}$. The output of iteration $i - 1$ serves as the input to iteration $i$, progressively compounding task difficulty while retaining coherent intent.
+    </p>
+
+    <h2>3. Main Empirical Results</h2>
+    <p>
+      Experiments start from 5K randomly sampled instructions from Alpaca-Clean (<code>Alpaca-5k</code>), using <code>Ministral-Instruct-8b</code> as the main teacher and <code>LLaMA3-8b</code> and <code>LLaMA3.2-3b</code> as base models (evaluated with GPT-4o-mini as judge across AlpacaEval 2.0, Arena-Hard, and MT-Bench). Table 1 reproduces ACL 2025 Findings Table 1 verbatim; Table 2 reproduces ACL 2025 Findings Table 5 with a larger <code>Qwen2.5-72B-instruct</code> teacher.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Setup</th>
+            <th rowspan="2" class="num">#Convs</th>
+            <th colspan="3" class="num">AlpacaEval 2.0</th>
+            <th class="num">Arena-Hard</th>
+            <th class="num">MT-Bench</th>
+          </tr>
+          <tr>
+            <th class="num">LC (%)</th>
+            <th class="num">WR (%)</th>
+            <th class="num">SD</th>
+            <th class="num">Score (95% CI)</th>
+            <th class="num">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="7"><strong>Base Model: LLaMA3-8b / Teacher Model: Ministral-Instruct-8b</strong></td>
+          </tr>
+          <tr>
+            <td>Alpaca-5k (baseline)</td>
+            <td class="num">5K</td>
+            <td class="num">9.33</td>
+            <td class="num">5.09</td>
+            <td class="num">0.74</td>
+            <td class="num">3.1 (-0.7, 0.7)</td>
+            <td class="num">5.20</td>
+          </tr>
+          <tr>
+            <td>+ Evol-Instruct</td>
+            <td class="num">5K</td>
+            <td class="num">12.29 (+2.96)</td>
+            <td class="num">9.90 (+4.81)</td>
+            <td class="num">0.99</td>
+            <td class="num">16.8 (-1.7, 1.6) (+13.7)</td>
+            <td class="num">5.68 (+0.48)</td>
+          </tr>
+          <tr>
+            <td>+ Auto-Instruct-Evol</td>
+            <td class="num">5K</td>
+            <td class="num">11.49 (+2.16)</td>
+            <td class="num">10.19 (+5.10)</td>
+            <td class="num">1.01</td>
+            <td class="num">16.8 (-1.8, 1.4) (+13.7)</td>
+            <td class="num">5.89 (+0.69)</td>
+          </tr>
+          <tr>
+            <td>+ Tree-Instruct</td>
+            <td class="num">5K</td>
+            <td class="num">10.89 (+1.56)</td>
+            <td class="num">10.47 (+5.38)</td>
+            <td class="num">1.01</td>
+            <td class="num">16.6 (-1.6, 1.5) (+13.5)</td>
+            <td class="num">5.94 (+0.74)</td>
+          </tr>
+          <tr>
+            <td>+ CodecLM</td>
+            <td class="num">5K</td>
+            <td class="num">14.73 (+5.40)</td>
+            <td class="num">12.71 (+7.62)</td>
+            <td class="num">1.10</td>
+            <td class="num">19.2 (-1.4, 1.5) (+16.1)</td>
+            <td class="num">6.00 (+0.80)</td>
+          </tr>
+          <tr>
+            <td>Alpaca-Clean</td>
+            <td class="num">52K</td>
+            <td class="num">7.73 (-1.60)</td>
+            <td class="num">5.21 (+0.12)</td>
+            <td class="num">0.74</td>
+            <td class="num">3.0 (-0.4, 0.5) (-0.1)</td>
+            <td class="num">4.89 (-0.31)</td>
+          </tr>
+          <tr>
+            <td>WizardLM-data</td>
+            <td class="num">192K</td>
+            <td class="num">11.68 (+2.35)</td>
+            <td class="num">5.69 (+0.60)</td>
+            <td class="num">0.75</td>
+            <td class="num">4.5 (-0.8, 1.1) (+1.4)</td>
+            <td class="num">5.36 (+0.16)</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>Tag-Instruct</td>
+            <td class="num">5K</td>
+            <td class="num">19.50 (+10.17)</td>
+            <td class="num">19.21 (+14.12)</td>
+            <td class="num">1.30</td>
+            <td class="num">22.1 (-2.1, 1.9) (+19.0)</td>
+            <td class="num">6.15 (+0.95)</td>
+          </tr>
+          <tr>
+            <td colspan="7"><strong>Base Model: LLaMA3.2-3b / Teacher Model: Ministral-Instruct-8b</strong></td>
+          </tr>
+          <tr>
+            <td>Alpaca-5k (baseline)</td>
+            <td class="num">5K</td>
+            <td class="num">8.52</td>
+            <td class="num">4.73</td>
+            <td class="num">0.71</td>
+            <td class="num">2.6 (-0.5, 0.7)</td>
+            <td class="num">4.21</td>
+          </tr>
+          <tr>
+            <td>+ Evol-Instruct</td>
+            <td class="num">5K</td>
+            <td class="num">9.06 (+0.54)</td>
+            <td class="num">7.48 (+2.75)</td>
+            <td class="num">0.85</td>
+            <td class="num">12.7 (-1.5, 1.4) (+10.1)</td>
+            <td class="num">4.95 (+0.74)</td>
+          </tr>
+          <tr>
+            <td>+ Auto-Instruct-Evol</td>
+            <td class="num">5K</td>
+            <td class="num">8.79 (+0.27)</td>
+            <td class="num">8.79 (+4.06)</td>
+            <td class="num">0.95</td>
+            <td class="num">10.8 (-1.2, 1.2) (+8.2)</td>
+            <td class="num">5.18 (+0.97)</td>
+          </tr>
+          <tr>
+            <td>+ Tree-Instruct</td>
+            <td class="num">5K</td>
+            <td class="num">10.01 (+1.49)</td>
+            <td class="num">8.50 (+3.77)</td>
+            <td class="num">0.91</td>
+            <td class="num">10.4 (-1.2, 1.4) (+7.8)</td>
+            <td class="num">5.18 (+0.97)</td>
+          </tr>
+          <tr>
+            <td>+ CodecLM</td>
+            <td class="num">5K</td>
+            <td class="num">11.24 (+2.72)</td>
+            <td class="num">11.19 (+6.46)</td>
+            <td class="num">1.03</td>
+            <td class="num">12.7 (-1.1, 1.2) (+10.1)</td>
+            <td class="num">4.79 (+0.58)</td>
+          </tr>
+          <tr>
+            <td>Alpaca-Clean</td>
+            <td class="num">52K</td>
+            <td class="num">8.06 (-0.46)</td>
+            <td class="num">4.12 (-0.61)</td>
+            <td class="num">0.67</td>
+            <td class="num">2.8 (-0.6, 0.8) (+0.2)</td>
+            <td class="num">4.74 (+0.53)</td>
+          </tr>
+          <tr>
+            <td>WizardLM-data</td>
+            <td class="num">192K</td>
+            <td class="num">6.74 (-1.78)</td>
+            <td class="num">4.46 (-0.27)</td>
+            <td class="num">0.68</td>
+            <td class="num">3.7 (-0.6, 0.9) (+1.1)</td>
+            <td class="num">4.94 (+0.73)</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>Tag-Instruct</td>
+            <td class="num">5K</td>
+            <td class="num">14.28 (+5.76)</td>
+            <td class="num">14.81 (+10.08)</td>
+            <td class="num">1.19</td>
+            <td class="num">12.9 (-1.2, 1.1) (+10.3)</td>
+            <td class="num">5.21 (+1.00)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 1 (from ACL 2025 Findings Table 1): Instruction-tuning performance on LLaMA3-8b and LLaMA3.2-3b base models with Ministral-Instruct-8b teacher.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Method (Teacher: Qwen2.5-72B-instruct)</th>
+            <th class="num">AlpacaEval 2.0 LC (%)</th>
+            <th class="num">Arena-Hard (95% CI)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Alpaca-5k (baseline)</td>
+            <td class="num">19.50</td>
+            <td class="num">22.1 (-2.1, 1.9)</td>
+          </tr>
+          <tr>
+            <td>Evol-Instruct</td>
+            <td class="num">36.34</td>
+            <td class="num">38.7 (-2.8, 2.1)</td>
+          </tr>
+          <tr>
+            <td>CodecLM</td>
+            <td class="num">30.64</td>
+            <td class="num">37.1 (-2.2, 2.4)</td>
+          </tr>
+          <tr>
+            <td>Auto-Instruct-Evol</td>
+            <td class="num">31.65</td>
+            <td class="num">35.6 (-2.0, 2.0)</td>
+          </tr>
+          <tr>
+            <td>Tree-Instruct</td>
+            <td class="num">32.71</td>
+            <td class="num">33.6 (-2.3, 1.9)</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>Tag-Instruct</td>
+            <td class="num">42.76</td>
+            <td class="num">41.2 (-2.3, 2.1)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 2 (from ACL 2025 Findings Table 5): Scaling to a stronger <code>Qwen2.5-72B-instruct</code> teacher model.</p>
+
+    <h3>Ablation Studies: RL Expansion, Shapley Utility, and Compression Trade-Off</h3>
+    <ul>
+      <li><strong>DPO-trained tag expansion outperforms prompt-based expansion at matched length (Paper Table 2):</strong> At nearly identical instruction length (285.8 vs. 287.3 tokens), RL-based tag expansion raises AlpacaEval 2.0 LC from 15.43% to <strong>19.50%</strong> and Arena-Hard from 19.1 to <strong>22.1</strong> (response length 1,037.0 vs. 1,006.7 tokens; Alpaca-5k base is 8.78% / 3.1).</li>
+      <li><strong>Shapley tag utility directly drives synthesis quality (Paper Table 4):</strong> Sampling High-utility tags achieves <strong>20.21% AE2.0 LC</strong> and <strong>24.6 Arena-Hard</strong> (mean response length 967.52 tokens), versus 14.85% / 20.9 for Random tags and 11.02% / 15.8 for Low-utility tags.</li>
+      <li><strong>Intent extraction beats surface preservation (Paper Table 3):</strong> Across four encoding strategies on 1,000 instructions over five iterations, methods with explicit intent extraction (Enhanced 13.18%, Evolved 14.19%, Model-based 14.35% AE2.0 LC) outperform Basic encoding (12.92%) even as lexical similarity drops from 0.6536 to 0.3600 (ROUGE-L 0.3113 to 0.1667).</li>
+    </ul>
+
+    <h2>4. Key Takeaways</h2>
+    <ol>
+      <li><strong>Compressing instructions into discrete tags makes complexity augmentation controllable.</strong> Operating at the concept level avoids token-level drift and outperforms Evol-Instruct, Auto-Instruct-Evol, Tree-Instruct, and CodecLM across both 3B and 8B student models.</li>
+      <li><strong>Shapley-estimated utility separates semantically rich concepts from narrow ones.</strong> High-utility tags carry more derived semantic interpretations across contexts, enabling a DPO policy to raise downstream win rates without inflating instruction length.</li>
+      <li><strong>Task-aware abstraction matters more than surface lexical fidelity.</strong> Explicitly encoding functional intent improves reconstruction quality even when surface ROUGE-L similarity decreases.</li>
+      <li><strong>Structure-based augmentation scales cleanly with stronger teachers.</strong> Upgrading the teacher from <code>Ministral-Instruct-8b</code> to <code>Qwen2.5-72B-instruct</code> widens Tag-Instruct's lead to 42.76% AlpacaEval 2.0 LC (+6.42 over Evol-Instruct) and 41.2 Arena-Hard.</li>
+    </ol>
+
+    <h2>Related Works in He Zhu's Research Arc</h2>
+    <div class="related-grid">
+      <a class="related-card" href="../fanno/">
+        <div class="related-tag">ACL Findings 2025</div>
+        <div class="related-title">FANNO</div>
+        <p class="related-desc">Companion ACL 2025 work generating seed-free instruction corpora from unlabeled web documents using open-source LLMs.</p>
+      </a>
+      <a class="related-card" href="../instructdiff/">
+        <div class="related-tag">ACL 2026 Main</div>
+        <div class="related-title">InstructDiff</div>
+        <p class="related-desc">Selects domain-adaptive SFT subsets via differential entropy between base and warmup-calibrated checkpoints.</p>
+      </a>
+      <a class="related-card" href="../aligndiff/">
+        <div class="related-tag">EMNLP 2026 Findings</div>
+        <div class="related-title">AlignDiff</div>
+        <p class="related-desc">Filters preference datasets for DPO using positive/inverse Alignment Discrepancy and ANG difficulty calibration.</p>
+      </a>
+      <a class="related-card" href="../asft-dynamics/">
+        <div class="related-tag">ICLR 2026</div>
+        <div class="related-title">ASFT Dynamics</div>
+        <p class="related-desc">Stabilizes post-training with token-probability reweighting and lightweight KL anchoring against drift.</p>
+      </a>
+      <a class="related-card" href="../routerxbench/">
+        <div class="related-tag">Preprint 2026</div>
+        <div class="related-title">RouterXBench</div>
+        <p class="related-desc">Evaluates routing algorithms in collaborative multi-LLM systems under fair cost-accuracy protocols.</p>
+      </a>
+      <a class="related-card" href="https://meituan-longcat.github.io/LongCat-DeepResearch/" target="_blank" rel="noreferrer">
+        <div class="related-tag">Technical Report 2026</div>
+        <div class="related-title">LongCat-DeepResearch</div>
+        <p class="related-desc">Multi-agent deep research harness centered on an executable ResearchSpec, deployed on longcat.ai.</p>
+      </a>
+    </div>
+
+    <h2 id="citation">Citation</h2>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy BibTeX</button>
+      <pre class="bibtex" id="bibtex-code">@inproceedings{zhu-etal-2025-tag,
+    title = "Tag-Instruct: Controlled Instruction Complexity Enhancement through Structure-based Augmentation",
+    author = "Zhu, He  and
+      Ruan, Zhiwen  and
+      Su, Junyou  and
+      He, Xingwei  and
+      Chen, Yun  and
+      Zhang, Wenjia  and
+      Chen, Guanhua",
+    editor = "Che, Wanxiang  and
+      Nabende, Joyce  and
+      Shutova, Ekaterina  and
+      Pilehvar, Mohammad Taher",
+    booktitle = "Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2025",
+    month = jul,
+    year = "2025",
+    address = "Vienna, Austria",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.findings-acl.911/",
+    doi = "10.18653/v1/2025.findings-acl.911",
+    pages = "17708--17729"
+}</pre>
+    </div>
+
+    <footer class="article-footer">
+      <span>Written by <a href="../../index.html">He Zhu</a> &middot; Peking University &amp; Meituan LongCat</span>
+      <span><a href="../../index.html#publications">All Publications</a> &middot; <a href="../../index.html#blog">All Research Notes</a></span>
+    </footer>
+  </article>
+
+  <script>
+    function copyBibtex(btn) {
+      var text = document.getElementById("bibtex-code").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = "Copied";
+          setTimeout(function() { btn.textContent = "Copy BibTeX"; }, 1800);
+        });
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        btn.textContent = "Copied";
+        setTimeout(function() { btn.textContent = "Copy BibTeX"; }, 1800);
+      }
+    }
+  </script>
+</body>
+</html>

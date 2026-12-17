@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FANNO: Augmenting High-Quality Instruction Data with Open-Sourced LLMs Only (ACL Findings 2025) | He Zhu</title>
+  <meta name="author" content="He Zhu">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="FANNO (ACL Findings 2025) synthesizes 10k instruction-response pairs from unlabeled web documents using only an open-source 8B teacher—zero human seed data or proprietary APIs. Achieves 30.13% LC / 30.11% WR on AlpacaEval 2.0 and 31.62% WR on Arena-Hard with Llama3-8B-base.">
+  <link rel="canonical" href="https://zhuchichi56.github.io/blog/fanno/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="He Zhu — Research Notes">
+  <meta property="og:title" content="FANNO: Augmenting High-Quality Instruction Data with Open-Sourced LLMs Only">
+  <meta property="og:description" content="ACL Findings 2025. Seed-free, open-source-only instruction synthesis combining document pre-screening, tagging-based seed generation, UCB bootstrapping, and Think Different counterexample prompting.">
+  <meta property="og:url" content="https://zhuchichi56.github.io/blog/fanno/">
+  <meta property="og:image" content="https://zhuchichi56.github.io/blog/fanno/hero.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FANNO: Open-Source Instruction Synthesis Without Seed Data (ACL Findings 2025)">
+  <meta name="twitter:description" content="10k instruction pairs synthesized purely with an open-source 8B teacher surpass 52k-70k proprietary-distilled baselines on AlpacaEval 2.0 (30.13% LC) and Arena-Hard (31.62% WR).">
+  <meta name="twitter:image" content="https://zhuchichi56.github.io/blog/fanno/hero.png">
+
+  <meta name="citation_title" content="FANNO: Augmenting High-Quality Instruction Data with Open-Sourced LLMs Only">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Yifan Ding">
+  <meta name="citation_author" content="Yicheng Tao">
+  <meta name="citation_author" content="Zhiwen Ruan">
+  <meta name="citation_author" content="Yixia Li">
+  <meta name="citation_author" content="Wenjia Zhang">
+  <meta name="citation_author" content="Yun Chen">
+  <meta name="citation_author" content="Guanhua Chen">
+  <meta name="citation_publication_date" content="2025/07">
+  <meta name="citation_conference_title" content="Findings of the Association for Computational Linguistics: ACL 2025">
+  <meta name="citation_arxiv_id" content="2408.01323">
+  <meta name="citation_doi" content="10.18653/v1/2025.findings-acl.906">
+  <meta name="citation_pdf_url" content="https://aclanthology.org/2025.findings-acl.906.pdf">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ScholarlyArticle",
+        "@id": "https://aclanthology.org/2025.findings-acl.906/",
+        "name": "FANNO: Augmenting High-Quality Instruction Data with Open-Sourced LLMs Only",
+        "alternateName": "FANNO",
+        "url": "https://aclanthology.org/2025.findings-acl.906/",
+        "sameAs": [
+          "https://arxiv.org/abs/2408.01323",
+          "https://aclanthology.org/2025.findings-acl.906.pdf",
+          "https://github.com/sustech-nlp/FANNO"
+        ],
+        "author": [
+          { "@id": "https://zhuchichi56.github.io/#person", "@type": "Person", "name": "He Zhu", "url": "https://zhuchichi56.github.io/" },
+          { "@type": "Person", "name": "Yifan Ding" },
+          { "@type": "Person", "name": "Yicheng Tao" },
+          { "@type": "Person", "name": "Zhiwen Ruan" },
+          { "@type": "Person", "name": "Yixia Li" },
+          { "@type": "Person", "name": "Wenjia Zhang" },
+          { "@type": "Person", "name": "Yun Chen" },
+          { "@type": "Person", "name": "Guanhua Chen" }
+        ],
+        "datePublished": "2025-07",
+        "isPartOf": {
+          "@type": "Event",
+          "name": "Findings of the Association for Computational Linguistics: ACL 2025"
+        },
+        "description": "FANNO (Free ANNOtator) is an end-to-end framework for synthesizing diverse, complex instruction-response data from unlabeled web documents using only open-sourced LLMs, combining document pre-screening, tagging-based seed generation, UCB bootstrapping, and Think Different counterexample prompting."
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://zhuchichi56.github.io/blog/fanno/",
+        "headline": "FANNO: Augmenting High-Quality Instruction Data with Open-Sourced LLMs Only",
+        "description": "Technical walkthrough of FANNO (ACL Findings 2025): seed-free open-source instruction synthesis via document pre-screening, tagging, UCB bootstrapping, Think Different prompting, and direct response generation.",
+        "url": "https://zhuchichi56.github.io/blog/fanno/",
+        "image": "https://zhuchichi56.github.io/blog/fanno/hero.png",
+        "inLanguage": "en",
+        "datePublished": "2025-07",
+        "author": { "@id": "https://zhuchichi56.github.io/#person" },
+        "about": { "@id": "https://aclanthology.org/2025.findings-acl.906/" },
+        "keywords": [
+          "FANNO",
+          "Instruction Data Synthesis",
+          "Open-Source LLMs",
+          "Upper Confidence Bound",
+          "Think Different Prompting",
+          "ACL Findings 2025"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+  <link rel="stylesheet" href="../paper-blog.css">
+</head>
+<body>
+  <nav class="topbar" aria-label="Primary navigation">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="../../index.html">He Zhu</a>
+      <div class="topbar-links">
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#blog">Blog</a>
+        <a href="https://aclanthology.org/2025.findings-acl.906/" target="_blank" rel="noreferrer">Paper</a>
+        <a href="https://github.com/sustech-nlp/FANNO" target="_blank" rel="noreferrer">Code</a>
+      </div>
+    </div>
+  </nav>
+
+  <article>
+    <header>
+      <div class="kicker-row">
+        <span class="pill pill-venue">ACL Findings 2025</span>
+        <span class="pill">Synthetic Instruction Data</span>
+        <span class="pill">arXiv:2408.01323</span>
+      </div>
+      <h1>FANNO: Augmenting High-Quality Instruction Data with Open-Sourced LLMs Only</h1>
+      <p class="subtitle">An end-to-end pipeline that synthesizes diverse, complex instruction-response pairs from unlabeled web documents using an 8B open-source teacher—requiring zero human seed datasets and zero proprietary APIs.</p>
+      <p class="authors">
+        <strong>He Zhu</strong><sup>1</sup>, Yifan Ding<sup>3</sup>, Yicheng Tao<sup>2</sup>, Zhiwen Ruan<sup>2</sup>, Yixia Li<sup>2</sup>, Wenjia Zhang<sup>1,4</sup>, Yun Chen<sup>3</sup>, Guanhua Chen<sup>2†</sup>
+        <br>
+        <span><sup>1</sup>Peking University &middot; <sup>2</sup>SUSTech &middot; <sup>3</sup>SUFE &middot; <sup>4</sup>Tongji University &middot; <sup>†</sup>Corresponding author</span>
+      </p>
+      <div class="resource-bar">
+        <a class="btn btn-primary" href="https://aclanthology.org/2025.findings-acl.906/" target="_blank" rel="noreferrer">ACL Anthology</a>
+        <a class="btn" href="https://arxiv.org/abs/2408.01323" target="_blank" rel="noreferrer">arXiv</a>
+        <a class="btn" href="https://aclanthology.org/2025.findings-acl.906.pdf" target="_blank" rel="noreferrer">PDF</a>
+        <a class="btn" href="https://github.com/sustech-nlp/FANNO" target="_blank" rel="noreferrer">GitHub Code</a>
+        <a class="btn" href="#citation">Cite</a>
+      </div>
+    </header>
+
+    <section class="tldr-box" aria-label="TL;DR summary">
+      <div class="tldr-label">TL;DR</div>
+      <p>
+        Synthesizing high-quality instruction-tuning datasets typically requires costly human annotation, proprietary teacher APIs such as GPT-4, or manually curated seed pools, while naive prompting of small open-source LLMs collapses near seed distributions with weak diversity and complexity. <strong>FANNO (Free ANNOtator)</strong> removes both human seed data and proprietary teachers by operating solely on unlabeled web documents (Falcon RefinedWeb) and an open-source 8B teacher (<code>LLaMA-3.1-TULU-3-8B</code>). Its three-stage pipeline combines (1) document pre-screening via quality filtering, length filtering, and embedding-based community detection, (2) tagging-based seed generation across task types and difficulty levels followed by Upper Confidence Bound (UCB) bootstrapping and a "Think Different" counterexample prompt, and (3) direct response generation from the teacher's inherent knowledge. With only <strong>10k</strong> synthesized pairs, FANNO reaches <strong>30.13% LC / 30.11% WR</strong> on AlpacaEval 2.0 and <strong>31.62% WR</strong> on Arena-Hard for <code>Llama3-8B-base</code>, outperforming SkillMix (+7.73 LC) and 52k–70k proprietary-annotated corpora, and achieves <strong>16.42% LC / 18.12% WR</strong> on AlpacaEval 2.0 and <strong>17.2% WR</strong> on Arena-Hard for <code>Mistral-7B-v0.3-base</code>.
+      </p>
+      <div class="stat-strip">
+        <div class="stat-card">
+          <div class="stat-value">30.13% LC</div>
+          <div class="stat-label">Llama3-8B-base AlpacaEval 2.0 (+7.73 vs. SkillMix)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">31.62% WR</div>
+          <div class="stat-label">Llama3-8B-base Arena-Hard (+7.20 vs. OSS-Instruct)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">16.42% LC</div>
+          <div class="stat-label">Mistral-7B-v0.3-base AlpacaEval 2.0 (vs. 10.15% SkillMix)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">10k Pairs</div>
+          <div class="stat-label">Open-source 8B teacher, zero human seed data</div>
+        </div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="hero.png" alt="FANNO pipeline diagram showing document quality filtering and community detection, tag-pool seed generation, UCB-scored seed selection, and teacher response generation">
+      <figcaption>
+        <strong>Overview of the FANNO pipeline.</strong> Unlabeled web documents pass through quality filtering and embedding-based community detection; a teacher LLM generates diverse initial seeds using Task Type and Difficulty tags, iteratively augments new instructions with UCB-ranked seed examples and counterexample prompting, and generates final responses. In the ACL 2025 Findings camera-ready ablation (Table 2), direct response generation without external document context outperformed both original-document and retrieval-augmented variants (58.23 vs. 56.11 and 56.69 on Open LLM Leaderboard).
+      </figcaption>
+    </figure>
+
+    <h2>1. The Problem</h2>
+    <p>
+      Instruction-tuning performance depends jointly on correctness, complexity, and diversity. Prior approaches for constructing instruction data fall into two costly regimes: human expert curation (expensive to scale) or distillation from proprietary APIs such as GPT-4 using manually written seed pools. When researchers replace proprietary teachers with smaller open-source LLMs under standard prompting pipelines like Self-Instruct or Evol-Instruct, generated instructions frequently drift back toward the seed distribution, losing task diversity and failing to match proprietary-distilled datasets.
+    </p>
+    <p>
+      FANNO investigates whether an open-source 8B teacher, supplied only with raw unlabeled web text, can synthesize a compact 10k instruction corpus that matches or surpasses both human-seeded methods and 52k–70k proprietary-distilled baselines.
+    </p>
+
+    <h2>2. Core Method</h2>
+    <p>
+      Unlike single-turn synthesis pipelines that emit an instruction and its response together, FANNO decouples annotation into three specialized stages using the first 500k documents of Falcon RefinedWeb and <code>LLaMA-3.1-TULU-3-8B</code> (greedy decoding, temperature 0) as the teacher model.
+    </p>
+
+    <h3>2.1 Stage 1: Document Pre-Screening</h3>
+    <p>
+      Raw web documents are segmented, deduplicated, and filtered along three axes: an LLM-based quality filter removes ambiguous text, privacy-sensitive records, and advertisements; a length-based filter retains longer, more complex documents; and a fast community detection algorithm clusters document embeddings from <code>stella_en_400M_v5</code> to keep diverse topic representatives rather than dense web duplicates.
+    </p>
+
+    <h3>2.2 Stage 2(a): Tagging-Based Seed Generation</h3>
+    <p>
+      To remove hand-crafted seed data entirely, FANNO synthesizes initial seeds directly from pre-screened documents by traversing structured combinations of Task Type tags ($t_{\text{ty}}$) and Difficulty Level tags ($t_{\text{df}}$):
+    </p>
+    $$p(s \mid d, t_{\text{ty}}, t_{\text{df}}),$$
+    <p>
+      where $d$ is a pre-screened document and $s$ is the generated candidate seed. An LLM-based quality filter removes malformed candidates, producing an initial seed pool covering balanced task categories and complexity levels.
+    </p>
+
+    <h3>2.3 Stage 2(b): UCB Bootstrapping and "Think Different" Prompting</h3>
+    <p>
+      During iterative instruction augmentation, FANNO replaces random few-shot sampling with an Upper Confidence Bound (UCB) scheduler that scores each seed $x_s$ by:
+    </p>
+    $$\mathrm{UCB}(x_s) = \bar{x}_s + C \sqrt{\frac{2 \ln N}{n_s}},$$
+    <p>
+      where $\bar{x}_s$ is the seed's quality proxy (average response token length), $N$ is the total number of samples synthesized so far, $n_s$ is the selection count of $x_s$, and $C$ balances exploitation of high-complexity seeds with exploration of newly generated instructions.
+    </p>
+    <p>
+      To prevent the teacher from mimicking the selected in-context demonstrations, FANNO introduces the <strong>Think Different</strong> prompt strategy: instead of presenting retrieved seeds as positive templates (<code>### Example</code>), it relabels them as <code>### Counterexample</code> and prepends <code>Please think differently</code>, steering the teacher away from redundant surface patterns.
+    </p>
+
+    <h3>2.4 Stage 3: Direct Response Generation</h3>
+    <p>
+      Rather than reusing raw documents as responses or attaching retrieved text during answer generation, FANNO prompts the teacher LLM directly to answer each synthesized instruction from its pre-trained knowledge. Because downstream instruction tuning operates without auxiliary documents at inference time, excluding external document text prevents factual interference and stylistic bias between web passages and the teacher's native distribution.
+    </p>
+
+    <h2>3. Main Empirical Results</h2>
+    <p>
+      Table 1 reproduces ACL 2025 Findings Table 1 across <code>Llama3-8B-base</code> and <code>Mistral-7B-v0.3-base</code> on AlpacaEval 2.0 and Arena-Hard (evaluated with GPT-4o). Table 2 reproduces the component ablation study (ACL 2025 Findings Table 2) evaluated with <code>lm-evaluation-harness</code> on <code>LLaMA2-7B-base</code> using <code>Mistral-7B-instruct-v0.3</code> as teacher to avoid test-set contamination.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="3">Setup</th>
+            <th rowspan="3" class="num">#Convs</th>
+            <th colspan="3" class="num">Llama3-8B-base</th>
+            <th colspan="3" class="num">Mistral-7B-v0.3-base</th>
+          </tr>
+          <tr>
+            <th colspan="2" class="num">AlpacaEval 2.0</th>
+            <th class="num">Arena-Hard</th>
+            <th colspan="2" class="num">AlpacaEval 2.0</th>
+            <th class="num">Arena-Hard</th>
+          </tr>
+          <tr>
+            <th class="num">LC (%)</th>
+            <th class="num">WR (%)</th>
+            <th class="num">WR (%)</th>
+            <th class="num">LC (%)</th>
+            <th class="num">WR (%)</th>
+            <th class="num">WR (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>LIMA<sup>†</sup></td>
+            <td class="num">1k</td>
+            <td class="num">3.16</td>
+            <td class="num">3.46</td>
+            <td class="num">4.61</td>
+            <td class="num">2.95</td>
+            <td class="num">3.15</td>
+            <td class="num">1.71</td>
+          </tr>
+          <tr>
+            <td>Alpaca<sup>*</sup></td>
+            <td class="num">52k</td>
+            <td class="num">3.31</td>
+            <td class="num">1.78</td>
+            <td class="num">0.65</td>
+            <td class="num">1.05</td>
+            <td class="num">0.72</td>
+            <td class="num">0.32</td>
+          </tr>
+          <tr>
+            <td>Alpaca-cleaned<sup>*</sup></td>
+            <td class="num">51.8k</td>
+            <td class="num">6.93</td>
+            <td class="num">3.74</td>
+            <td class="num">2.96</td>
+            <td class="num">2.54</td>
+            <td class="num">1.56</td>
+            <td class="num">0.74</td>
+          </tr>
+          <tr>
+            <td>Alpaca-gpt4<sup>*</sup></td>
+            <td class="num">52k</td>
+            <td class="num">6.63</td>
+            <td class="num">3.81</td>
+            <td class="num">2.84</td>
+            <td class="num">3.16</td>
+            <td class="num">2.14</td>
+            <td class="num">0.60</td>
+          </tr>
+          <tr>
+            <td>WizardLM<sup>*</sup></td>
+            <td class="num">70k</td>
+            <td class="num">7.53</td>
+            <td class="num">4.57</td>
+            <td class="num">3.28</td>
+            <td class="num">2.79</td>
+            <td class="num">1.73</td>
+            <td class="num">1.65</td>
+          </tr>
+          <tr>
+            <td>MUFFIN<sup>*</sup></td>
+            <td class="num">68k</td>
+            <td class="num">2.67</td>
+            <td class="num">1.83</td>
+            <td class="num">0.85</td>
+            <td class="num">1.06</td>
+            <td class="num">0.78</td>
+            <td class="num">0.36</td>
+          </tr>
+          <tr>
+            <td>SkillMix<sup>*</sup></td>
+            <td class="num">4k</td>
+            <td class="num">22.40</td>
+            <td class="num">21.25</td>
+            <td class="num">23.76</td>
+            <td class="num">10.15</td>
+            <td class="num">10.12</td>
+            <td class="num">10.68</td>
+          </tr>
+          <tr>
+            <td>Magpie<sup>‡</sup></td>
+            <td class="num">10k</td>
+            <td class="num">14.55</td>
+            <td class="num">13.09</td>
+            <td class="num">19.33</td>
+            <td class="num">5.97</td>
+            <td class="num">5.87</td>
+            <td class="num">5.31</td>
+          </tr>
+          <tr>
+            <td>Humpback<sup>‡</sup></td>
+            <td class="num">10k</td>
+            <td class="num">0.81</td>
+            <td class="num">1.22</td>
+            <td class="num">2.79</td>
+            <td class="num">0.73</td>
+            <td class="num">1.08</td>
+            <td class="num">1.41</td>
+          </tr>
+          <tr>
+            <td>Self-Instruct (same 8B teacher)</td>
+            <td class="num">10k</td>
+            <td class="num">18.90</td>
+            <td class="num">16.70</td>
+            <td class="num">22.72</td>
+            <td class="num">7.15</td>
+            <td class="num">6.82</td>
+            <td class="num">7.31</td>
+          </tr>
+          <tr>
+            <td>MUFFIN (same 8B teacher)</td>
+            <td class="num">10k</td>
+            <td class="num">12.86</td>
+            <td class="num">10.20</td>
+            <td class="num">10.31</td>
+            <td class="num">3.46</td>
+            <td class="num">3.07</td>
+            <td class="num">2.1</td>
+          </tr>
+          <tr>
+            <td>OSS-Instruct (same 8B teacher)</td>
+            <td class="num">10k</td>
+            <td class="num">17.78</td>
+            <td class="num">17.40</td>
+            <td class="num">24.42</td>
+            <td class="num">6.06</td>
+            <td class="num">6.42</td>
+            <td class="num">6.84</td>
+          </tr>
+          <tr>
+            <td>Genie (same 8B teacher)</td>
+            <td class="num">10k</td>
+            <td class="num">2.51</td>
+            <td class="num">1.99</td>
+            <td class="num">1.97</td>
+            <td class="num">0.75</td>
+            <td class="num">0.46</td>
+            <td class="num">0.39</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>FANNO (same 8B teacher)</td>
+            <td class="num">10k</td>
+            <td class="num">30.13</td>
+            <td class="num">30.11</td>
+            <td class="num">31.62</td>
+            <td class="num">16.42</td>
+            <td class="num">18.12</td>
+            <td class="num">17.2</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 1 (from ACL 2025 Findings Table 1): Instruction dataset comparison on AlpacaEval 2.0 and Arena-Hard. Annotation source markers: <sup>†</sup>human, <sup>*</sup>proprietary LLM, <sup>‡</sup>ultra-large open LLM; bottom five rows share the same <code>LLaMA-3.1-TULU-3-8B</code> teacher.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Configuration</th>
+            <th class="num">ARC</th>
+            <th class="num">HS</th>
+            <th class="num">MMLU</th>
+            <th class="num">TQA</th>
+            <th class="num">Avg.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>(0)</td>
+            <td>(1) w/o Pre-Screening (PSR)</td>
+            <td class="num">54.44</td>
+            <td class="num">78.66</td>
+            <td class="num">44.69</td>
+            <td class="num">46.02</td>
+            <td class="num">55.95</td>
+          </tr>
+          <tr>
+            <td>(1)</td>
+            <td>(7) w/o TG &amp; TD &amp; UCB</td>
+            <td class="num">55.46</td>
+            <td class="num">78.51</td>
+            <td class="num">46.00</td>
+            <td class="num">45.85</td>
+            <td class="num">56.44</td>
+          </tr>
+          <tr>
+            <td>(2)</td>
+            <td>(7) w/o Tag (TG)</td>
+            <td class="num">55.46</td>
+            <td class="num">78.45</td>
+            <td class="num">45.03</td>
+            <td class="num">50.12</td>
+            <td class="num">57.27</td>
+          </tr>
+          <tr>
+            <td>(3)</td>
+            <td>(7) w/o Think Different (TD)</td>
+            <td class="num">54.69</td>
+            <td class="num">79.18</td>
+            <td class="num">45.92</td>
+            <td class="num">50.19</td>
+            <td class="num">57.50</td>
+          </tr>
+          <tr>
+            <td>(4)</td>
+            <td>(7) w/o UCB-selection (UCB)</td>
+            <td class="num">55.63</td>
+            <td class="num">79.43</td>
+            <td class="num">44.84</td>
+            <td class="num">51.16</td>
+            <td class="num">57.77</td>
+          </tr>
+          <tr>
+            <td>(5)</td>
+            <td>FANNO (Original Document, OD)</td>
+            <td class="num">55.46</td>
+            <td class="num">78.31</td>
+            <td class="num">44.99</td>
+            <td class="num">45.68</td>
+            <td class="num">56.11</td>
+          </tr>
+          <tr>
+            <td>(6)</td>
+            <td>FANNO (Retrieved Document, RAG)</td>
+            <td class="num">55.03</td>
+            <td class="num">78.46</td>
+            <td class="num">47.02</td>
+            <td class="num">46.26</td>
+            <td class="num">56.69</td>
+          </tr>
+          <tr class="row-highlight">
+            <td>(7)</td>
+            <td>FANNO (Complete, direct response)</td>
+            <td class="num">55.63</td>
+            <td class="num">79.45</td>
+            <td class="num">46.84</td>
+            <td class="num">51.01</td>
+            <td class="num">58.23</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption">Table 2 (from ACL 2025 Findings Table 2): Component ablations evaluated with <code>lm-evaluation-harness</code> on <code>LLaMA2-7B-base</code> (teacher: <code>Mistral-7B-instruct-v0.3</code>).</p>
+
+    <h3>Diversity, Quality Proxy, and Scaling Analyses</h3>
+    <ul>
+      <li><strong>Think Different breaks seed collapse (Paper Table 3):</strong> Expanding 175 Self-Instruct seeds to 5k instructions, Think Different yields 755 unique noun-verb pairs, 2,141 unique intent tags, and an LDI of 17.21—versus 60 NV pairs / 916 intent tags for Self-Instruct, 53 / 859 without <code>### Counterexample</code>, and 55 / 779 without <code>Please think differently</code>.</li>
+      <li><strong>Synthetic seeds match human seeds after augmentation (Paper Table 4):</strong> FANNO's 750 synthetic seeds start with higher diversity (674 vs. 211 unique NV pairs) and complexity (2.60 vs. 2.04) than 175 human-crafted seeds; after expanding both to 10k samples, synthetic-augmented data reaches 2,976 unique NV pairs and 5.30 DEITA quality versus 2,955 and 5.27 for human-augmented data.</li>
+      <li><strong>Monotonic data scaling (Paper Table 5):</strong> Scaling FANNO from 5K to 10K to 20K pairs steadily raises average performance from 28.0 (29.2% AE2.0 LC, 26.8% AH WR) to 30.88 (30.13% / 31.62%) and 32.25 (31.7% / 32.8%).</li>
+      <li><strong>Response length is the strongest UCB quality proxy (Paper Table 6):</strong> Response token length achieves 30.88 Avg (30.13% AE2.0 LC, 31.62% AH WR), outperforming Instagger intent-tag count (30.39 Avg) and instruction token length (27.92 Avg).</li>
+    </ul>
+
+    <h2>4. Key Takeaways</h2>
+    <ol>
+      <li><strong>Structured synthesis narrows the gap between open 8B teachers and proprietary APIs.</strong> Controlling document diversity, task/difficulty coverage, and iterative exploration lets a 10k open-source dataset outperform 52k–70k proprietary-distilled baselines across both LLaMA-3-8B and Mistral-7B-v0.3.</li>
+      <li><strong>Reframing demonstrations as counterexamples prevents mode collapse.</strong> Both pieces of Think Different—the <code>### Counterexample</code> label and the <code>Please think differently</code> instruction—are individually required to sustain lexical and intent diversity.</li>
+      <li><strong>Response-length UCB balances exploitation and exploration in iterative generation.</strong> Prioritizing seeds with longer responses while giving under-sampled seeds an exploration bonus lifts both diversity and complexity across iterations.</li>
+      <li><strong>Direct teacher responses outperform document-grounded responses for general SFT.</strong> Attaching original or retrieved web text during response generation lowers Open LLM Leaderboard average from 58.23 to 56.11 and 56.69 due to interference between external passages and the teacher's knowledge.</li>
+    </ol>
+
+    <h2>Related Works in He Zhu's Research Arc</h2>
+    <div class="related-grid">
+      <a class="related-card" href="../tag-instruct/">
+        <div class="related-tag">ACL Findings 2025</div>
+        <div class="related-title">Tag-Instruct</div>
+        <p class="related-desc">Builds directly on structured tagging by compressing instructions into tag space and expanding complexity via Shapley-guided DPO.</p>
+      </a>
+      <a class="related-card" href="../instructdiff/">
+        <div class="related-tag">ACL 2026 Main</div>
+        <div class="related-title">InstructDiff</div>
+        <p class="related-desc">Complements instruction synthesis with domain-adaptive SFT data selection via differential entropy.</p>
+      </a>
+      <a class="related-card" href="../aligndiff/">
+        <div class="related-tag">EMNLP 2026 Findings</div>
+        <div class="related-title">AlignDiff</div>
+        <p class="related-desc">Filters preference datasets purely from model-intrinsic Alignment Discrepancy and ANG difficulty signals.</p>
+      </a>
+      <a class="related-card" href="../asft-dynamics/">
+        <div class="related-tag">ICLR 2026</div>
+        <div class="related-title">ASFT Dynamics</div>
+        <p class="related-desc">Stabilizes SFT post-training on curated data by pairing token-probability reweighting with KL anchoring.</p>
+      </a>
+      <a class="related-card" href="../routerxbench/">
+        <div class="related-tag">Preprint 2026</div>
+        <div class="related-title">RouterXBench</div>
+        <p class="related-desc">Benchmarks collaborative LLM routers under unified fairness and cost-accuracy protocols.</p>
+      </a>
+      <a class="related-card" href="https://meituan-longcat.github.io/LongCat-DeepResearch/" target="_blank" rel="noreferrer">
+        <div class="related-tag">Technical Report 2026</div>
+        <div class="related-title">LongCat-DeepResearch</div>
+        <p class="related-desc">Multi-agent deep research harness centered on an executable ResearchSpec, deployed on longcat.ai.</p>
+      </a>
+    </div>
+
+    <h2 id="citation">Citation</h2>
+    <div class="bibtex-wrap">
+      <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy BibTeX</button>
+      <pre class="bibtex" id="bibtex-code">@inproceedings{zhu-etal-2025-fanno,
+    title = "{FANNO}: Augmenting High-Quality Instruction Data with Open-Sourced {LLM}s Only",
+    author = "Zhu, He  and
+      Ding, Yifan  and
+      Tao, Yicheng  and
+      Ruan, Zhiwen  and
+      Li, Yixia  and
+      Zhang, Wenjia  and
+      Chen, Yun  and
+      Chen, Guanhua",
+    editor = "Che, Wanxiang  and
+      Nabende, Joyce  and
+      Shutova, Ekaterina  and
+      Pilehvar, Mohammad Taher",
+    booktitle = "Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2025",
+    month = jul,
+    year = "2025",
+    address = "Vienna, Austria",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.findings-acl.906/",
+    doi = "10.18653/v1/2025.findings-acl.906",
+    pages = "17633--17653"
+}</pre>
+    </div>
+
+    <footer class="article-footer">
+      <span>Written by <a href="../../index.html">He Zhu</a> &middot; Peking University &amp; Meituan LongCat</span>
+      <span><a href="../../index.html#publications">All Publications</a> &middot; <a href="../../index.html#blog">All Research Notes</a></span>
+    </footer>
+  </article>
+
+  <script>
+    function copyBibtex(btn) {
+      var text = document.getElementById("bibtex-code").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = "Copied";
+          setTimeout(function() { btn.textContent = "Copy BibTeX"; }, 1800);
+        });
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        btn.textContent = "Copied";
+        setTimeout(function() { btn.textContent = "Copy BibTeX"; }, 1800);
+      }
+    }
+  </script>
+</body>
+</html>
